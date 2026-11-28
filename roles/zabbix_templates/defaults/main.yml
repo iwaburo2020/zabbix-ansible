@@ -141,11 +141,15 @@ zabbix_custom_templates:
   # NW機器(SNMP)のインターフェース監視用(NVR510、NVR500、WLX212 で共通)
   # 標準テンプレート Network Generic Device by SNMP の自動検出は、ヤマハ機器では動かない
   # (ifAlias・ifName を返さない。NVR510 は一覧の取得に 3 秒より長くかかる)ため、標準テンプレートは変えずにここで定義する
-  #   検出のもとになる値: ifDescr(名前)と ifOperStatus(リンクの状態)を walk[] で1時間ごとにまとめて取得する(この項目だけ待ち時間を walk_timeout にする)
+  #   検出のもとになる値: ifDescr(名前)を walk[] で1時間ごとにまとめて取得する(この項目だけ待ち時間を walk_timeout にする)
   #   監視する対象      : 名前がマクロ name_macro の正規表現に一致するインターフェース
-  #                       +番号が port_index_regexp に一致し(NVR510 が配下のスイッチから集めたポート)、検出時にリンクが上がっているもの
   #   作る項目(1分間隔): 受信量・送信量(bit/s)、受信・送信のエラー数と破棄数(1秒あたり)、速度、リンクの状態。対象を1つずつ get[] で取得する
-  #   障害              : リンクが上がっていた状態から下がったとき(警告)。配下のスイッチのポートには障害を作らない
+  #   障害              : リンクが上がっていた状態から下がったとき(警告)
+  #   NVR510 が配下のスイッチから集めたポート(番号が 100000000 番台)は対象にしない
+  #     2026-11-28 に「リンクが上がっているポート」(57 個、456 項目)を対象に加えたところ、NVR510 が応答しきれず、
+  #     456 項目を含む 472 項目のうち 388 項目が取得不可(No Such Object)になり、一覧の取得も時間切れになったため、2026-11-29 に外した
+  #     (port_index_regexp: "^1[0-9]{8}$" を snmp_if に書くと、その番号でリンクが上がっているものを対象に加え、障害は作らない定義になる。
+  #      加える場合は、先に NVR510 が応答できる項目数・間隔を測定すること)
   #   通信量は 32 ビットのカウンター(ifInOctets・ifOutOctets)。3台とも 64 ビットのカウンター(ifXTable)を返さない
   #   監視する名前を変えるときは、マクロの値(正規表現)だけを変更する
   - name: Net-Yamaha-IF
@@ -154,7 +158,6 @@ zabbix_custom_templates:
     snmp_if:
       key_prefix: yamaha.net.if
       name_macro: "{$YAMAHA.IF.NAME.MATCHES}"
-      port_index_regexp: "^1[0-9]{8}$"
       discovery_delay: 1h
       walk_timeout: 60s
       counters:

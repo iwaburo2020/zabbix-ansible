@@ -92,10 +92,11 @@ zabbix_export:
 {% set m_oper = lb ~ '#IFOPERSTATUS}' %}
 {% set if_oid = '1.3.6.1.2.1.2.2.1' %}
 {% set if_prefix = item.snmp_if.key_prefix %}
+{% set if_ports = item.snmp_if.port_index_regexp is defined %}
         - uuid: {{ uuid4(t ~ '/' ~ if_prefix ~ '.walk') }}
           name: 'SNMP walk network interfaces'
           type: SNMP_AGENT
-          snmp_oid: {{ ('walk[' ~ if_oid ~ '.2,' ~ if_oid ~ '.8]') | to_json }}
+          snmp_oid: {{ ('walk[' ~ if_oid ~ '.2' ~ (',' ~ if_oid ~ '.8' if if_ports else '') ~ ']') | to_json }}
           key: {{ (if_prefix ~ '.walk') | to_json }}
           delay: {{ item.snmp_if.discovery_delay | to_json }}
           history: '0'
@@ -109,18 +110,22 @@ zabbix_export:
           key: {{ (if_prefix ~ '.discovery') | to_json }}
           delay: '0'
           filter:
+{% if if_ports %}
             evaltype: FORMULA
             formula: 'A or (B and C)'
+{% endif %}
             conditions:
               - macro: {{ m_descr | to_json }}
                 value: {{ item.snmp_if.name_macro | to_json }}
                 formulaid: A
+{% if if_ports %}
               - macro: {{ m_index | to_json }}
                 value: {{ item.snmp_if.port_index_regexp | to_json }}
                 formulaid: B
               - macro: {{ m_oper | to_json }}
                 value: '^1$'
                 formulaid: C
+{% endif %}
           item_prototypes:
 {% for c in item.snmp_if.counters %}
             - uuid: {{ uuid4(t ~ '/' ~ if_prefix ~ '.' ~ c.key) }}
@@ -175,6 +180,7 @@ zabbix_export:
                 - {{ m_descr | to_json }}
                 - {{ if_oid }}.2
                 - '0'
+{% if if_ports %}
                 - {{ m_oper | to_json }}
                 - {{ if_oid }}.8
                 - '0'
@@ -191,6 +197,7 @@ zabbix_export:
                   operator: LIKE
                   value: 'Link down'
                   discover: NO_DISCOVER
+{% endif %}
 {% endif %}
 {% if item.macros is defined %}
       macros:
