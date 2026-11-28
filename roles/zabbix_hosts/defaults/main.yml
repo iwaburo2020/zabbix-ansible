@@ -126,10 +126,10 @@ zabbix_snmp_community: "{{ lookup('ansible.builtin.file', lookup('ansible.builti
 zabbix_snmp_host_defs:
   NVR510:
     ip: 192.168.200.1
-    templates: [Net-Yamaha-RT]
+    templates: [Net-Yamaha-RT, Net-Yamaha-IF]
   NVR500:
     ip: 192.168.100.5
-    templates: [Net-Yamaha-RT]
+    templates: [Net-Yamaha-RT, Net-Yamaha-IF]
   WLX212:
     ip: 192.168.100.9
-    templates: []
+    templates: [Net-Yamaha-IF]

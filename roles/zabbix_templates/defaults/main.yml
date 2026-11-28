@@ -94,6 +94,7 @@ zabbix_eventlog_exclude:
 #   units     : systemd のユニット(Passive、ActiveState が active 以外で障害)
 #   udp_listen: UDP の待受ポート(Passive、待受が無ければ障害)
 #   macros    : テンプレートマクロ(例外はホスト側マクロで上書き)
+#   snmp_if   : NW機器(SNMP)のインターフェースの自動検出(Net-Yamaha-IF の説明を参照)
 zabbix_custom_templates:
   - name: Base-Linux
     logs: [/var/log/syslog, /var/log/messages]
@@ -137,3 +138,29 @@ zabbix_custom_templates:
     snmp_items:
       - {name: CPU utilization, key: "system.cpu.util[yrhCpuUtil1min.0]", oid: 1.3.6.1.4.1.1182.2.1.6.0}
       - {name: Memory utilization, key: "vm.memory.util[yrhMemoryUtil.0]", oid: 1.3.6.1.4.1.1182.2.1.4.0}
+  # NW機器(SNMP)のインターフェース監視用(NVR510、NVR500、WLX212 で共通)
+  # 標準テンプレート Network Generic Device by SNMP の自動検出は、ヤマハ機器では動かない
+  # (ifAlias・ifName を返さない。NVR510 は一覧の取得に 3 秒より長くかかる)ため、標準テンプレートは変えずにここで定義する
+  #   検出のもとになる値: ifDescr(名前)と ifOperStatus(リンクの状態)を walk[] で1時間ごとにまとめて取得する(この項目だけ待ち時間を walk_timeout にする)
+  #   監視する対象      : 名前がマクロ name_macro の正規表現に一致するインターフェース
+  #                       +番号が port_index_regexp に一致し(NVR510 が配下のスイッチから集めたポート)、検出時にリンクが上がっているもの
+  #   作る項目(1分間隔): 受信量・送信量(bit/s)、受信・送信のエラー数と破棄数(1秒あたり)、速度、リンクの状態。対象を1つずつ get[] で取得する
+  #   障害              : リンクが上がっていた状態から下がったとき(警告)。配下のスイッチのポートには障害を作らない
+  #   通信量は 32 ビットのカウンター(ifInOctets・ifOutOctets)。3台とも 64 ビットのカウンター(ifXTable)を返さない
+  #   監視する名前を変えるときは、マクロの値(正規表現)だけを変更する
+  - name: Net-Yamaha-IF
+    macros:
+      - {macro: "{$YAMAHA.IF.NAME.MATCHES}", value: "^(LAN1|LAN2|eth0|wifi0|wifi1)$"}
+    snmp_if:
+      key_prefix: yamaha.net.if
+      name_macro: "{$YAMAHA.IF.NAME.MATCHES}"
+      port_index_regexp: "^1[0-9]{8}$"
+      discovery_delay: 1h
+      walk_timeout: 60s
+      counters:
+        - {name: Bits received, key: in, column: 10, bits: true}
+        - {name: Bits sent, key: out, column: 16, bits: true}
+        - {name: Inbound packets with errors, key: in.errors, column: 14}
+        - {name: Outbound packets with errors, key: out.errors, column: 20}
+        - {name: Inbound packets discarded, key: in.discards, column: 13}
+        - {name: Outbound packets discarded, key: out.discards, column: 19}
