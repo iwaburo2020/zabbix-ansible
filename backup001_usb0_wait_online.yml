@@ -1,0 +1,62 @@
+---
+# backup001 の起動時に、usb0(USB ガジェット)経由で NFS サーバーへ届くようになるまで network-online.target を待たせる
+#   原因: usb0 の接続「USB Gadget (shared)」は、NetworkManager の起動処理ではなく、公式パッケージ rpi-usb-gadget の
+#         ics-watch(rpi-usb-gadget-ics.service)があとから有効にする。このため network-online.target が usb0 を待たず、
+#         systemd が /etc/fstab の /nfs をマウントする時点でネットワークが届かず、起動のたびに nfs.mount が失敗していた
+#   対応: 届くまで待つサービスを network-online.target の前に入れる。/etc/fstab、/etc/rc.local、/home/script/chk_mnt.sh、
+#         rpi-usb-gadget の設定は変更しない
+#   実行: ansible-playbook backup001_usb0_wait_online.yml
+#   戻す: ansible backup001 -m shell -a "systemctl disable usb0-wait-online.service; rm /etc/systemd/system/usb0-wait-online.service /home/script/usb0_wait_online.sh; systemctl daemon-reload"
+- name: backup001_usb0_wait_online
+  hosts: backup001
+  gather_facts: false
+  tasks:
+    - name: 待機スクリプト配置
+      ansible.builtin.copy:
+        dest: /home/script/usb0_wait_online.sh
+        owner: root
+        group: root
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # NFS サーバー(192.168.200.7)へ ping が届くまで待つ(1回の待ちは1秒、最大60回)。
+          # 届かなくても起動を止めないよう、必ず 0 で終了する(その場合は従来どおり /etc/rc.local の chk_mnt.sh がマウントを試みる)
+          i=0
+          while [ "$i" -lt 60 ]; do
+              if /usr/bin/ping -4 -c 1 -W 1 192.168.200.7 > /dev/null 2>&1; then
+                  echo "usb0_wait_online: 192.168.200.7 is reachable (tries: $i)"
+                  exit 0
+              fi
+              i=$((i + 1))
+              sleep 1
+          done
+          echo "usb0_wait_online: error: 192.168.200.7 is not reachable"
+          exit 0
+
+    - name: 待機サービス配置
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/usb0-wait-online.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Wait until the NFS server is reachable via usb0 (USB gadget)
+          After=NetworkManager.service rpi-usb-gadget-ics.service
+          Before=network-online.target
+
+          [Service]
+          Type=oneshot
+          ExecStart=/home/script/usb0_wait_online.sh
+          TimeoutStartSec=180
+          RemainAfterExit=yes
+
+          [Install]
+          WantedBy=network-online.target
+
+    - name: 待機サービス有効化(今回の起動分も1回実行して動作を確かめる)
+      ansible.builtin.systemd_service:
+        name: usb0-wait-online.service
+        daemon_reload: true
+        enabled: true
+        state: started
