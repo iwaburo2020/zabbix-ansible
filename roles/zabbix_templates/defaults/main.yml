@@ -84,6 +84,15 @@ zabbix_log_exclude:
   # USB ガジェットの接続を「USB Gadget (client)」と「USB Gadget (shared)」の間で自動で切り替えるためのもので、backup001 は「USB Gadget (shared)」の固定アドレスで使うため切り替えは起きない。
   # 異常終了(result が signal)だけを外す。起動の失敗(exit-code など)は外さない)
   - 'systemd\[1\]: rpi-usb-gadget-ics\.service: Failed with result ''signal''\.'
+  # wayvnc の起動失敗(VNC サーバー。wayvnc パッケージが更新されると、パッケージの更新処理が無効(disabled)のままの wayvnc.service を起動する。
+  # OS 標準の /etc/wayvnc/config は address=::(IPv6)で、IPv6 を Kernel レベルで無効にしているため待ち受けに失敗し、次の OS 再起動まで起動と失敗を繰り返す。
+  # wayvnc を入れているのは raspberrypi-zabbix・dns001b・ntp001・gps001b の4台で、4台とも wayvnc.service は無効(VNC は使っていない)。
+  # 待ち受けの失敗(exit-code)とその依存の失敗だけを外す。VNC を使うホストを作るときは、この5行を外すこと)
+  - 'wayvnc\[\d+\]: ERROR: \S+ \d+: Failed to listen on socket or bind to its address\.'
+  - 'systemd\[1\]: wayvnc\.service: (Main process exited, code=exited, status=1/FAILURE|Failed with result ''exit-code''\.)'
+  - 'systemd\[1\]: Failed to start wayvnc\.service - VNC Server\.'
+  - 'systemd\[1\]: Dependency failed for wayvnc-control\.service - VNC Control Service\.'
+  - 'systemd\[1\]: wayvnc-control\.service: Job wayvnc-control\.service/start failed with result ''dependency''\.'
 
 # Windows イベントログから外す行(グローバル正規表現。メッセージの本文に対する条件)
 zabbix_eventlog_global_regexp: Eventlog-Windows
