@@ -80,6 +80,10 @@ zabbix_log_exclude:
   - 'kernel: raspberrypi-poe-pwm \S+: (Failed to get duty cycle: -EINVAL|probe with driver raspberrypi-poe-pwm failed with error -22)'
   # named の問い合わせ拒否(REFUSED。allow-query の許可範囲の外からの問い合わせを、設定どおり拒否した記録。timed out・SERVFAIL・failure は名前解決の失敗なので外さない)
   - 'named\[\d+\]: client @0x[0-9a-f]+ \S+ \(\S+\): query failed \(REFUSED\) for '
+  # backup001 の rpi-usb-gadget-ics.service の異常終了(Raspberry Pi 公式パッケージ rpi-usb-gadget 1.0.6 の常駐プログラム ics-watch が SEGV で終了し、systemd が3秒後に再開する。
+  # USB ガジェットの接続を「USB Gadget (client)」と「USB Gadget (shared)」の間で自動で切り替えるためのもので、backup001 は「USB Gadget (shared)」の固定アドレスで使うため切り替えは起きない。
+  # 異常終了(result が signal)だけを外す。起動の失敗(exit-code など)は外さない)
+  - 'systemd\[1\]: rpi-usb-gadget-ics\.service: Failed with result ''signal''\.'
 
 # Windows イベントログから外す行(グローバル正規表現。メッセージの本文に対する条件)
 zabbix_eventlog_global_regexp: Eventlog-Windows
