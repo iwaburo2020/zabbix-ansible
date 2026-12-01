@@ -55,3 +55,275 @@ zabbix_maintenance_defs:
         months: [February]
         start_time: "23:15"
         duration: 120
+  # 定期再起動の時間帯(2026-12-02 に利用者が承認。docs/design/04_monitoring.md の 3.2)
+  #   定期再起動のたびに出る検知(has been restarted、Service … is not active など)を、予定どおりの時間帯だけ画面に出さない。
+  #   対象ホストと時刻は、vars/rundeck_jobs.yml の再起動のジョブと、raspberrypi-desktop の /etc/crontab(月末日 21:59)に合わせている。
+  #   再起動の時刻・対象を変えたときは、ここも合わせて変更すること
+  #   日曜の再起動は 9〜15日・23〜29日の日曜だけだが、Zabbix ではその指定ができないため、毎週日曜で登録している
+  #   時間帯の長さ: 再起動の2分前から、起動後 10 分の「has been restarted」の自動解決まで(20分。nas001b の回は NFS ブートの5台の再起動を含めて 25分)
+  - name: reboot-sun-1st-0027
+    desc: "定期再起動(日曜・毎月1日 0:29 nas001b。NFS ブートの5台は nas001b の再起動に伴って 0:31 ごろ再起動することがある)"
+    host_names: [nas001b, ntp002, ntp003, ntp004, web001b, web002b]
+    collect_data: true
+    active_since: "2026-12-01 00:00"
+    active_till: "2037-12-31 00:00"
+    time_periods:
+      # 毎週日曜
+      - frequency: weekly
+        every: 1
+        day_of_week: [Sunday]
+        start_time: "00:27"
+        duration: 25
+      # 毎月1日
+      - frequency: monthly
+        day_of_month: 1
+        months: [January, February, March, April, May, June, July, August, September, October, November, December]
+        start_time: "00:27"
+        duration: 25
+  - name: reboot-sun-1st-0057
+    desc: "定期再起動(日曜・毎月1日 0:59 ntp001・dns001b)"
+    host_names: [ntp001, dns001b]
+    collect_data: true
+    active_since: "2026-12-01 00:00"
+    active_till: "2037-12-31 00:00"
+    time_periods:
+      # 毎週日曜
+      - frequency: weekly
+        every: 1
+        day_of_week: [Sunday]
+        start_time: "00:57"
+        duration: 20
+      # 毎月1日
+      - frequency: monthly
+        day_of_month: 1
+        months: [January, February, March, April, May, June, July, August, September, October, November, December]
+        start_time: "00:57"
+        duration: 20
+  - name: reboot-sun-1st-0157
+    desc: "定期再起動(日曜・毎月1日 1:59 ntp002・raspberrypi-zabbix・dns002b)"
+    host_names: [ntp002, Zabbix server, dns002b]
+    collect_data: true
+    active_since: "2026-12-01 00:00"
+    active_till: "2037-12-31 00:00"
+    time_periods:
+      # 毎週日曜
+      - frequency: weekly
+        every: 1
+        day_of_week: [Sunday]
+        start_time: "01:57"
+        duration: 20
+      # 毎月1日
+      - frequency: monthly
+        day_of_month: 1
+        months: [January, February, March, April, May, June, July, August, September, October, November, December]
+        start_time: "01:57"
+        duration: 20
+  - name: reboot-sun-1st-0257
+    desc: "定期再起動(日曜・毎月1日 2:59 ntp003・cache001b)"
+    host_names: [ntp003, cache001b]
+    collect_data: true
+    active_since: "2026-12-01 00:00"
+    active_till: "2037-12-31 00:00"
+    time_periods:
+      # 毎週日曜
+      - frequency: weekly
+        every: 1
+        day_of_week: [Sunday]
+        start_time: "02:57"
+        duration: 20
+      # 毎月1日
+      - frequency: monthly
+        day_of_month: 1
+        months: [January, February, March, April, May, June, July, August, September, October, November, December]
+        start_time: "02:57"
+        duration: 20
+  - name: reboot-sun-1st-0357
+    desc: "定期再起動(日曜・毎月1日 3:59 ntp004・web001b・web002b・dhcp001b)"
+    host_names: [ntp004, web001b, web002b, dhcp001b]
+    collect_data: true
+    active_since: "2026-12-01 00:00"
+    active_till: "2037-12-31 00:00"
+    time_periods:
+      # 毎週日曜
+      - frequency: weekly
+        every: 1
+        day_of_week: [Sunday]
+        start_time: "03:57"
+        duration: 20
+      # 毎月1日
+      - frequency: monthly
+        day_of_month: 1
+        months: [January, February, March, April, May, June, July, August, September, October, November, December]
+        start_time: "03:57"
+        duration: 20
+  - name: reboot-sun-1st-0557
+    desc: "定期再起動(日曜・毎月1日 5:59 proxy001b)"
+    host_names: [proxy001b]
+    collect_data: true
+    active_since: "2026-12-01 00:00"
+    active_till: "2037-12-31 00:00"
+    time_periods:
+      # 毎週日曜
+      - frequency: weekly
+        every: 1
+        day_of_week: [Sunday]
+        start_time: "05:57"
+        duration: 20
+      # 毎月1日
+      - frequency: monthly
+        day_of_month: 1
+        months: [January, February, March, April, May, June, July, August, September, October, November, December]
+        start_time: "05:57"
+        duration: 20
+  - name: reboot-sat-eom-2327
+    desc: "定期再起動(第2土曜・第4土曜・毎月末日 23:29 backup001。wap001b は backup001 の再起動で usb0 が Link down になる)"
+    host_names: [backup001, wap001b]
+    collect_data: true
+    active_since: "2026-12-01 00:00"
+    active_till: "2037-12-31 00:00"
+    time_periods:
+      # 毎月第2週土曜
+      - frequency: monthly
+        every: second
+        day_of_week: [Saturday]
+        months: [January, February, March, April, May, June, July, August, September, October, November, December]
+        start_time: "23:27"
+        duration: 20
+      # 毎月第4週土曜
+      - frequency: monthly
+        every: fourth
+        day_of_week: [Saturday]
+        months: [January, February, March, April, May, June, July, August, September, October, November, December]
+        start_time: "23:27"
+        duration: 20
+      # 31日(1・3・5・7・8・10・12月)
+      - frequency: monthly
+        day_of_month: 31
+        months: [January, March, May, July, August, October, December]
+        start_time: "23:27"
+        duration: 20
+      # 30日(4・6・9・11月)
+      - frequency: monthly
+        day_of_month: 30
+        months: [April, June, September, November]
+        start_time: "23:27"
+        duration: 20
+      # 28日(2月)
+      - frequency: monthly
+        day_of_month: 28
+        months: [February]
+        start_time: "23:27"
+        duration: 20
+      # 29日(2月)
+      - frequency: monthly
+        day_of_month: 29
+        months: [February]
+        start_time: "23:27"
+        duration: 20
+  - name: reboot-sat-eom-2357
+    desc: "定期再起動(第2土曜・第4土曜・毎月末日 23:59 wap001b)"
+    host_names: [wap001b]
+    collect_data: true
+    active_since: "2026-12-01 00:00"
+    active_till: "2037-12-31 00:00"
+    time_periods:
+      # 毎月第2週土曜
+      - frequency: monthly
+        every: second
+        day_of_week: [Saturday]
+        months: [January, February, March, April, May, June, July, August, September, October, November, December]
+        start_time: "23:57"
+        duration: 20
+      # 毎月第4週土曜
+      - frequency: monthly
+        every: fourth
+        day_of_week: [Saturday]
+        months: [January, February, March, April, May, June, July, August, September, October, November, December]
+        start_time: "23:57"
+        duration: 20
+      # 31日(1・3・5・7・8・10・12月)
+      - frequency: monthly
+        day_of_month: 31
+        months: [January, March, May, July, August, October, December]
+        start_time: "23:57"
+        duration: 20
+      # 30日(4・6・9・11月)
+      - frequency: monthly
+        day_of_month: 30
+        months: [April, June, September, November]
+        start_time: "23:57"
+        duration: 20
+      # 28日(2月)
+      - frequency: monthly
+        day_of_month: 28
+        months: [February]
+        start_time: "23:57"
+        duration: 20
+      # 29日(2月)
+      - frequency: monthly
+        day_of_month: 29
+        months: [February]
+        start_time: "23:57"
+        duration: 20
+  - name: reboot-eom-2357
+    desc: "定期再起動(毎月末日 23:59 logbackup001)"
+    host_names: [logbackup001]
+    collect_data: true
+    active_since: "2026-12-01 00:00"
+    active_till: "2037-12-31 00:00"
+    time_periods:
+      # 31日(1・3・5・7・8・10・12月)
+      - frequency: monthly
+        day_of_month: 31
+        months: [January, March, May, July, August, October, December]
+        start_time: "23:57"
+        duration: 20
+      # 30日(4・6・9・11月)
+      - frequency: monthly
+        day_of_month: 30
+        months: [April, June, September, November]
+        start_time: "23:57"
+        duration: 20
+      # 28日(2月)
+      - frequency: monthly
+        day_of_month: 28
+        months: [February]
+        start_time: "23:57"
+        duration: 20
+      # 29日(2月)
+      - frequency: monthly
+        day_of_month: 29
+        months: [February]
+        start_time: "23:57"
+        duration: 20
+  - name: reboot-eom-2157
+    desc: "定期再起動(毎月末日 21:59 raspberrypi-desktop)"
+    host_names: [raspberrypi-desktop]
+    collect_data: true
+    active_since: "2026-12-01 00:00"
+    active_till: "2037-12-31 00:00"
+    time_periods:
+      # 31日(1・3・5・7・8・10・12月)
+      - frequency: monthly
+        day_of_month: 31
+        months: [January, March, May, July, August, October, December]
+        start_time: "21:57"
+        duration: 20
+      # 30日(4・6・9・11月)
+      - frequency: monthly
+        day_of_month: 30
+        months: [April, June, September, November]
+        start_time: "21:57"
+        duration: 20
+      # 28日(2月)
+      - frequency: monthly
+        day_of_month: 28
+        months: [February]
+        start_time: "21:57"
+        duration: 20
+      # 29日(2月)
+      - frequency: monthly
+        day_of_month: 29
+        months: [February]
+        start_time: "21:57"
+        duration: 20
