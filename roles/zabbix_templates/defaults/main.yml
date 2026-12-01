@@ -5,13 +5,22 @@ zabbix_custom_template_group: Templates/Custom
 # ログ監視(案2): 次の正規表現に一致する行だけを収集し、収集した時点で障害とする
 # (?i) は大文字小文字を区別しない指定
 zabbix_log_regexp: "(?i)(error|fail|crit|panic|alert|emerg)"
+# グローバル正規表現 Log-Linux の「収集する行」の式(実際の収集条件)
+#   zabbix_log_regexp の6語に、利用者のスクリプトが logger で記録する失敗のメッセージを足したもの
+#     に失敗しました   : chk_mnt.sh・chk_umnt.sh・log_backup.sh などのマウント・アンマウントの失敗
+#     NTP同期失敗      : hwclock_sync_rtc0.sh などの NTP 同期の失敗
+#     seems to be down / is still down : lan.sh などのインターフェースの停止
+#   収集条件を変えるときは、この変数だけを変更する
+#   zabbix_log_regexp は、テンプレートの項目の UUID の元(templates/custom_template.yml.j2 の uuid_key)に
+#   使っているため変更しない(変更すると項目が作り直される)
+zabbix_log_include: "(?i)(error|fail|crit|panic|alert|emerg|に失敗しました|NTP同期失敗|seems to be down|is still down)"
 # Windows イベントログ(案2): 収集するレベル
 zabbix_eventlog_severity: "Error|Critical"
 # ログの障害は、この期間に新しい行が無ければ自動で解決する
 zabbix_log_window: 10m
 
 # ログ監視から外す行(グローバル正規表現)
-#   収集する行: zabbix_log_regexp に一致し、かつ zabbix_log_exclude のどれにも一致しない行
+#   収集する行: zabbix_log_include に一致し、かつ zabbix_log_exclude のどれにも一致しない行
 #   Zabbix の「管理 > 一般設定 > 正規表現」に登録し、ログ監視の項目のキーからは @<名前> で参照する
 #   外す行を増やす・減らすときは、下の一覧だけを変更して ansible-playbook zabbix_templates.yml を実行する
 #   (項目のキーは変わらない)。OS・アプリ側の設定は変更しない

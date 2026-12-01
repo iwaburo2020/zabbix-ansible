@@ -23,7 +23,7 @@
   loop:
     - name: "{{ zabbix_log_global_regexp }}"
       test_string: "kernel: test error"
-      include: ["{{ zabbix_log_regexp }}"]
+      include: ["{{ zabbix_log_include }}"]
       exclude: "{{ zabbix_log_exclude }}"
     - name: "{{ zabbix_eventlog_global_regexp }}"
       test_string: "test"
