@@ -868,9 +868,9 @@ rundeck_jobs:
     schedule:
       crontab: "0 57 23 L * ? *"
     nodefilters:
-      filter: "name: wap001b,logbackup001"
+      filter: "name: wap001b"
       dispatch:
-        threadcount: "2"
+        threadcount: "1"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
@@ -879,6 +879,28 @@ rundeck_jobs:
       commands:
         - exec: "t=$(( $(date -d 23:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 23:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
+
+  - name: flag-reboot-eom-2358-logbackup001
+    group: reboot
+    uuid: 5c5fedb7-e35f-4c2d-b610-785ef7762b54
+    description: "make_flagfile.sh 23:58 and stop.sh reboot 23:59 (started with setsid -f, detached from SSH), last day of month (same day), logbackup001 only. Starts 23:57 and waits on the node clock"
+    loglevel: INFO
+    executionEnabled: true
+    scheduleEnabled: true
+    schedule:
+      crontab: "0 57 23 L * ? *"
+    nodefilters:
+      filter: "name: logbackup001"
+      dispatch:
+        threadcount: "1"
+        keepgoing: true
+    nodesSelectedByDefault: true
+    sequence:
+      keepgoing: true
+      strategy: node-first
+      commands:
+        - exec: "t=$(( $(date -d 23:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
+        - exec: "t=$(( $(date -d 23:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo setsid -f /usr/local/script/stop.sh reboot > /dev/null 2>&1 < /dev/null"
 
   - name: backup-1st-0150
     group: backup
