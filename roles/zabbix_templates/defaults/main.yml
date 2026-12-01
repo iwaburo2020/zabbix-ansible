@@ -102,6 +102,17 @@ zabbix_log_exclude:
   - 'systemd\[1\]: Failed to start wayvnc\.service - VNC Server\.'
   - 'systemd\[1\]: Dependency failed for wayvnc-control\.service - VNC Control Service\.'
   - 'systemd\[1\]: wayvnc-control\.service: Job wayvnc-control\.service/start failed with result ''dependency''\.'
+  # augenrules の監査の設定値の表示(OS の起動時。logbackup001。augenrules が監査の規則を読み込むとき、設定を1つ反映するたびに
+  # カーネルの監査の現在値の一覧(enabled・failure・pid・rate_limit・backlog_limit・lost・backlog …)を表示する。
+  # 「failure 1」は、監査で障害が起きたときの動作の設定値(auditctl -f。0=silent 1=printk 2=panic。既定は 1)で、失敗の記録ではない。
+  # 設定値の表示の行だけを外す。規則の読み込みの失敗の行(There was an error in line … など)は外さない)
+  - 'augenrules\[\d+\]: failure [012]'
+  # wap001b の USB ハブ(usb 3-1)の clear tt の行(backup001 の OS の起動・再起動などで、backup001 が USB で接続し直したときに出る。
+  # ハブのポートにつながった機器を認識し始める段階で、ハブへ出した取り消しの要求(CLEAR_TT_BUFFER)が -32 で終わった記録。
+  # 行の最初の数字はハブのポート番号(backup001 をつないだポート)、かっこ内の 8000 は、番号(アドレス)を割り当てる前の機器との制御用の通信(受信方向)を表す。
+  # 直後に backup001 を認識し、usb0 も開始する。backup001 の接続が切れたことは、wap001b の usb0 の Link down と backup001 の死活監視で検知する。
+  # wap001b(OS のホスト名は wap001)のハブ 3-1 の、8000 かつ -32 の行だけを外す。番号を割り当てたあとの機器の行(8000 以外)と、ほかのホストの行は外さない)
+  - ' wap001\S* kernel: usb 3-1: clear tt \d+ \(8000\) error -32'
 
 # Windows イベントログから外す行(グローバル正規表現。メッセージの本文に対する条件)
 zabbix_eventlog_global_regexp: Eventlog-Windows
