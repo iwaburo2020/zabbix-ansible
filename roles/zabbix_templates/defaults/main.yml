@@ -113,6 +113,13 @@ zabbix_log_exclude:
   # 直後に backup001 を認識し、usb0 も開始する。backup001 の接続が切れたことは、wap001b の usb0 の Link down と backup001 の死活監視で検知する。
   # wap001b(OS のホスト名は wap001)のハブ 3-1 の、8000 かつ -32 の行だけを外す。番号を割り当てたあとの機器の行(8000 以外)と、ほかのホストの行は外さない)
   - ' wap001\S* kernel: usb 3-1: clear tt \d+ \(8000\) error -32'
+  # unattended-upgrade(Ubuntu の OS 標準の自動更新。raspberrypi-desktop)が、パッケージを導入する前の設定ファイルの確認で起動する tar の行。
+  # 新しいパッケージの conffiles に「remove-on-upgrade /etc/…」(更新時にその設定ファイルを削除する指定)の行があると、
+  # unattended-upgrade がその行全体をファイル名として tar に渡すため、tar が「Not found in archive」と、この行を出す。
+  # 確認は「設定ファイルの質問は出ない」と判定して先へ進み、パッケージの更新は正常に終わる(2026-11-29 の binutils の更新で確認)。
+  # 開発元は 2026-11-12 のコミット e8cc4e7 で修正済み(2.14 までのリリースには入っていない)。OS のパッケージのファイルは変更しない。
+  # パッケージの導入中の出力は /var/log/unattended-upgrades/unattended-upgrades-dpkg.log に入り、この行にはならない
+  - 'apt\.systemd\.daily\[\d+\]: tar: Exiting with failure status due to previous errors'
 
 # Windows イベントログから外す行(グローバル正規表現。メッセージの本文に対する条件)
 zabbix_eventlog_global_regexp: Eventlog-Windows
