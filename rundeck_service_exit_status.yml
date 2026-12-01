@@ -1,0 +1,50 @@
+---
+# raspberrypi-desktop の rundeckd.service が、停止のたびに「Failed with result 'exit-code'」を記録する件の対応
+#   原因: Rundeck(Java)は、停止の合図(SIGTERM)を受けると終了コード 143 で終了する。
+#         rundeckd.service は、Rundeck のパッケージの /etc/init.d/rundeckd から systemd が自動で作る定義
+#         (/run/systemd/generator.late/rundeckd.service)で、正常終了として扱う終了コードは 0 と 5・6 だけのため、
+#         通常の停止(OS の再起動、サービスの再起動、自動更新のあとの needrestart による再起動)のたびに失敗と記録していた。
+#         2026-11-10〜11-30 の停止 6 回は、すべて終了コード 143(raspberrypi-desktop の記録で確認)
+#   対応: 終了コード 143 を正常終了として扱う設定を、追加の設定ファイル(drop-in)として置く。
+#         /etc/init.d/rundeckd と、自動で作られる定義は変更しない。143 以外の終了コード(異常終了)は、これまでどおり失敗と記録される。
+#         設定の読み直し(daemon-reload)だけを行い、rundeckd は再起動しない
+#   実行: ansible-playbook rundeck_service_exit_status.yml
+#   戻す: ansible raspberrypi-desktop -m shell -a "rm /etc/systemd/system/rundeckd.service.d/success-exit-status.conf; rmdir /etc/systemd/system/rundeckd.service.d; systemctl daemon-reload"
+- name: rundeck_service_exit_status
+  hosts: raspberrypi-desktop
+  gather_facts: false
+  tasks:
+    - name: 追加の設定ファイルの置き場所を作成
+      ansible.builtin.file:
+        path: /etc/systemd/system/rundeckd.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: 追加の設定ファイルを配置(終了コード 143 を正常終了として扱う)
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/rundeckd.service.d/success-exit-status.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Ansible 管理(zabbix-ansible の rundeck_service_exit_status.yml)
+          # Rundeck(Java)は SIGTERM で停止すると終了コード 143 で終了する。通常の停止を失敗と記録しないよう、143 を正常終了に加える
+          [Service]
+          SuccessExitStatus=143
+      register: rd_dropin
+
+    - name: systemd の設定の読み直し(rundeckd は再起動しない)
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+      when: rd_dropin is changed
+
+    - name: 反映後の設定値を取得
+      ansible.builtin.command: systemctl show rundeckd.service -p SuccessExitStatus -p DropInPaths -p ActiveState -p SubState
+      register: rd_show
+      changed_when: false
+
+    - name: 反映後の設定値を表示
+      ansible.builtin.debug:
+        msg: "{{ rd_show.stdout_lines }}"
