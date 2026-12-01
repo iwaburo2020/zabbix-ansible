@@ -9,19 +9,21 @@
 | プロセス・サービス | Role-*、Time-*。proxyvm001b は Windows by Zabbix agent のサービス自動検出 |
 | ログ・メッセージ | Base-Linux、Base-Windows(本書 2章) |
 | メンテナンス期間 | gps001b-reboot(本書 3章) |
-| ネットワーク機器(SNMP) | NVR510、NVR500、WLX212 |
+| ネットワーク機器(SNMP) | NVR510、NVR500、WLX212。CPU・メモリ使用率は Net-Yamaha-RT(NVR510・NVR500)、インターフェースは Net-Yamaha-IF(3台。本書 7.2 の 2026-11-28・11-29 の行) |
 | 通知 | 通知手段は使わない。ダッシュボードで確認する(本書 4章・5章) |
 
 ## 2. ログ監視
 
-- 定義: roles/zabbix_templates/defaults/main.yml(zabbix_log_regexp、zabbix_log_exclude、zabbix_eventlog_severity、zabbix_eventlog_exclude、zabbix_log_window)
+- 定義: roles/zabbix_templates/defaults/main.yml(zabbix_log_include、zabbix_log_regexp、zabbix_log_exclude、zabbix_eventlog_severity、zabbix_eventlog_exclude、zabbix_log_window)
 - エージェントの Active チェックで収集する
 
 | 対象 | テンプレート | 収集する内容 |
 |---|---|---|
-| Linux: /var/log/syslog、/var/log/messages | Base-Linux | 正規表現 `(?i)(error\|fail\|crit\|panic\|alert\|emerg)` に一致する行(大文字小文字を区別しない)。ただし 2.1 の外す行を除く |
+| Linux: /var/log/syslog、/var/log/messages | Base-Linux | 正規表現 `(?i)(error\|fail\|crit\|panic\|alert\|emerg\|に失敗しました\|NTP同期失敗\|seems to be down\|is still down)` に一致する行(大文字小文字を区別しない)。ただし 2.1 の外す行を除く |
 | Windows: イベントログ System、Application | Base-Windows | レベルが Error、Critical のもの。ただし 2.1 の外す行を除く |
 
+- 収集条件は zabbix_log_include。英語の6語に、利用者のスクリプトが logger で記録する失敗のメッセージ4種類を 2026-12-01 に足した(7.2)。zabbix_log_regexp(6語)は項目の UUID の元なので変更しない
+- 収集条件の6語、サービス監視の対象(役割別テンプレートの units)、NW 機器の SNMP 監視の方針(SNMPv2c・読み出し専用・トラップなし)は、構築時に生成AIが設計したもので、利用者が決めた事項ではない
 - 収集した時点で障害(Log message detected)とする
 - 10分間(zabbix_log_window: 10m)新しい行が無ければ、障害は自動で解決する
 - Zabbix server(raspberrypi-zabbix)もログ監視の対象に含める
@@ -36,7 +38,7 @@
 
 | グローバル正規表現 | 式 | 参照する項目のキー |
 |---|---|---|
-| Log-Linux | zabbix_log_regexp(結果が TRUE)と、zabbix_log_exclude の各行(結果が FALSE) | `log[/var/log/syslog,@Log-Linux,,,skip]`、`log[/var/log/messages,@Log-Linux,,,skip]` |
+| Log-Linux | zabbix_log_include(結果が TRUE)と、zabbix_log_exclude の各行(結果が FALSE) | `log[/var/log/syslog,@Log-Linux,,,skip]`、`log[/var/log/messages,@Log-Linux,,,skip]` |
 | Eventlog-Windows | zabbix_eventlog_exclude の各行(結果が FALSE) | `eventlog[System,@Eventlog-Windows,"Error\|Critical",,,,skip]`、`eventlog[Application,@Eventlog-Windows,"Error\|Critical",,,,skip]` |
 
 - すべての式を満たした行だけが収集される(Zabbix の仕様)。大文字小文字は区別しない
@@ -121,9 +123,41 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 | 2026-11-27 | cache001b の unbound の記録の追加(named の SERVFAIL・failure の理由を次に起きたときに特定するため):/etc/unbound/unbound.conf.d/log-servfail.conf を追加し、log-servfail: yes にした。動作中の unbound には unbound-control set_option log-servfail: yes で反映(再起動・設定の読み直しはしていない)。理由の行は /var/log/unbound/unbound.log に記録され(use-syslog: no)、syslog には出ないため Zabbix の検知は増えない。あわせて、定義が無かった unbound.log のローテーションを /etc/logrotate.d/unbound に追加(su unbound unbound、monthly、rotate 12、compress、delaycompress、create 0664 unbound unbound、postrotate で unbound-control log_reopen)。unbound-checkconf と logrotate -d でエラーが無いことを確認 | cache001b の /etc/unbound/unbound.conf.d/log-servfail.conf、/etc/logrotate.d/unbound(Ansible の copy で配置) |
 | 2026-11-28 | snmpd の起動失敗(Zabbix server = raspberrypi-zabbix。OS の起動のたびに Error opening specified endpoint "[::1]" で終了):snmpd は 2026-09-26 に zabbix-server-pgsql の「推奨」パッケージとして自動で入り、初期設定(/etc/snmp/snmpd.conf の agentaddress 127.0.0.1,[::1])のまま IPv6 のアドレスでも待ち受けようとする。raspberrypi-zabbix は IPv6 を Kernel レベルで無効にしている(/proc/cmdline に ipv6.disable=1)ため起動できず、導入時(9/26)と記録が残る OS 起動(10/25、11/1、11/15)のすべてで失敗していた(正常に起動した記録は無い。導入時の失敗は構築時に確認されていなかった)。Zabbix に登録された SNMP の問い合わせ先は NVR510・NVR500・WLX212 の 3 件だけで、raspberrypi-zabbix 自身あての登録は無い。NW 機器への SNMP の問い合わせは必須のライブラリ(libsnmp40t64)が行い、snmpd は使わない。snmpd の自動起動を無効にした(systemctl disable snmpd。パッケージと設定ファイルは残す。戻すときは systemctl enable snmpd。このホスト自身を SNMP で監視する場合は、戻したうえで待ち受けアドレスの設定を直す) | raspberrypi-zabbix の snmpd.service の自動起動(手作業で変更) |
 | 2026-11-28 | NW 機器(NVR510・NVR500・WLX212)のインターフェースの監視が動いていないことを確認(対応はこれから):3 台にあるのは死活(ICMP)とシステム情報、NVR510・NVR500 の CPU・メモリ使用率だけで、インターフェースごとの項目(通信量・エラー・リンクの状態。キーが net.if で始まるもの)は 0 件。標準テンプレート Network Generic Device by SNMP の「Network interfaces discovery」が、NVR500 と WLX212 では「Cannot accurately apply filter: no value received for macro "{#IFALIAS}"」(機器が ifAlias を返さず、テンプレートの絞り込みを評価できない)、NVR510 では「Timeout while retrieving data from "192.168.200.1:161"」(取得不可)になっている。いつからこの状態かは未確認で、これまで確認されていなかった。あわせて、NW 機器の監視内容(SNMPv2c・読み出し専用・トラップなし、監視する項目)は当時の生成 AI が決めたもので、利用者に確認されていない | (未対応) |
+| 2026-11-28 | NW 機器のインターフェースの監視を追加:独自テンプレート Net-Yamaha-IF を作り、NVR510・NVR500・WLX212 にリンクした。名前(ifDescr)の一覧を項目 yamaha.net.if.walk で1時間ごとに取得し(この項目だけ待ち時間 60 秒)、名前がマクロ {$YAMAHA.IF.NAME.MATCHES}(値 `^(LAN1\|LAN2\|eth0\|wifi0\|wifi1)$`)に一致するインターフェースに、1分間隔の項目(受信量・送信量、エラー数、破棄数、速度、リンクの状態)を作る。リンクが上がっていた状態から下がったときに障害(警告)にする(下がったままの NVR500 の LAN2 は障害にならない)。標準テンプレート Network Generic Device by SNMP は変更していない。監視対象(NVR510・NVR500 の LAN1・LAN2、WLX212 の eth0・wifi0・wifi1)、リンクダウンを障害にする範囲、SNMP トラップを受けないことは、利用者が 2026-11-28 に承認 | roles/zabbix_templates/defaults/main.yml(Net-Yamaha-IF)、roles/zabbix_templates/templates/custom_template.yml.j2、roles/zabbix_hosts/defaults/main.yml(コミット afaa85b) |
+| 2026-11-29 | NVR510 配下のスイッチのポートをインターフェースの監視の対象から外した:2026-11-28 23:44 ごろに、リンクが上がっているポート 57 個(456 項目、1分間隔)を対象に加えたところ、NVR510 が通信を処理しきれなくなった。実機の記録:NVR510 の SNMP の取得が 11/28 23:44:35〜11/29 0:19:33 の間だけ数分おきになった。NVR510 のログに、配下のスイッチ・無線 AP(11台)が管理から外れた記録([SWCTL] detect down)が 11/28 23:4x〜11/29 0:1x に 154 行(10月〜12月のログで、ほかは 10/20 の 1 行だけ)。NVR510(VLAN200。PLC を通らない)と NVR500 の両方が、0:02 と 0:09〜0:11 に ping に応答しなかった(Zabbix は NVR500 の Unavailable by ICMP ping を 0:11:50〜0:12:51 に検知。NVR500 は停止・再起動していない)。0:17 ごろに 456 項目を Zabbix API で無効にし、定義から外した。スイッチのポートは監視しない(加える場合は、先に NVR510 が応答できる項目数・間隔を測定する)。2026-12-01 22:31 に、変更後の定義で一覧の取得・自動検出が正常で、LAN1・LAN2 の値が更新されていることを確認。無効にした 456 項目は Zabbix に残っている(うち 284 件は無効にする前の「取得不可」の表示のまま。問い合わせは行われない) | roles/zabbix_templates/defaults/main.yml、roles/zabbix_templates/templates/custom_template.yml.j2(コミット 7908589) |
+| 2026-11-29 | backup001 の rpi-usb-gadget-ics.service の異常終了(Failed with result 'signal')の行をログ監視から外した:Raspberry Pi 公式パッケージ rpi-usb-gadget の常駐プログラム ics-watch が SEGV で終了し、systemd が3秒後に再開する記録。backup001 は USB ガジェットを固定アドレスで使うため、このプログラムが行う接続の切り替えは起きない。起動の失敗(exit-code など)の行は外していない | roles/zabbix_templates/defaults/main.yml(zabbix_log_exclude。コミット c79d31f) |
+| 2026-11-29 | wayvnc の起動失敗の行(5 条件)をログ監視から外した:2026-11-28 の定期パッケージ更新で wayvnc パッケージが更新され、更新処理が、無効(disabled)のままの wayvnc.service を起動した。OS 標準の /etc/wayvnc/config は address=::(IPv6)で、IPv6 を Kernel レベルで無効にしているため待ち受けに失敗し、次の OS 再起動まで起動と失敗を繰り返した(raspberrypi-zabbix・dns001b・ntp001 で毎分)。wayvnc を入れているのは raspberrypi-zabbix・dns001b・ntp001・gps001b の4台で、4台とも VNC は使っていない。OS 標準の設定は変更していない | roles/zabbix_templates/defaults/main.yml(zabbix_log_exclude。コミット 46ad8b2) |
+| 2026-11-29 | backup001 の起動時の /nfs のマウント失敗(nfs.mount: Failed)を直した:usb0(USB ガジェット)の接続は、NetworkManager の起動処理ではなく rpi-usb-gadget の ics-watch があとから有効にするため、network-online.target が usb0 を待たず、systemd が /etc/fstab の /nfs をマウントする時点でネットワークが届いていなかった。NFS サーバー(192.168.200.7)へ ping が届くまで待つ /home/script/usb0_wait_online.sh と usb0-wait-online.service を、network-online.target の前に追加した。/etc/fstab、/etc/rc.local、/home/script/chk_mnt.sh、rpi-usb-gadget の設定は変更していない。2026-11-30 23:29 の定期再起動で、「usb0_wait_online: 192.168.200.7 is reachable (tries: 8)」と記録され、マウントの失敗の行が出ないことを確認 | backup001_usb0_wait_online.yml(コミット 86f079c) |
+| 2026-12-01 | ログ監視の収集条件に、利用者のスクリプトが logger で記録する失敗のメッセージを足した:「に失敗しました」(chk_mnt.sh などのマウント・アンマウントの失敗)、「NTP同期失敗」(hwclock_sync_rtc0.sh)、「seems to be down」「is still down」(lan.sh)。英語の6語では、これらの日本語・英語の行を収集できていなかった(監視設定の考慮漏れ)。ntp001 で試験の行を記録し、日本語の行が収集されることを確認 | roles/zabbix_templates/defaults/main.yml(zabbix_log_include)、roles/zabbix_templates/tasks/main.yml(コミット 9f8ae60) |
+| 2026-12-01 | named の query failed(dns001b・dns002b の timed out・SERVFAIL・failure)の原因と対応:端末からの問い合わせが急に増えたとき、cache001b の unbound から同じ転送先への通信が、NVR510 の MAP-E(tunnel 1、NAT ディスクリプター 20000)で使えるポート 240 個を超えていた(同じ転送先に数秒で 780〜2,165 件)。cache001b に /etc/unbound/unbound.conf.d/zz-outgoing-port.conf(outgoing-port-avoid: 0-65535、outgoing-port-permit: 61000-61127、outgoing-range: 25)を追加し、10:13 に reload した。既存のファイルと NVR510 は変更していない。この設定はマニュアルとソースの読み取りで決めたもので、事前の動作検証はしていない。変更後は、2026-12-01 22:35 の時点で /var/log/unbound/unbound.log に SERVFAIL の行が無く(最後の行は 10:12)、Zabbix も query failed を収集していない。経過を見る | cache001b の /etc/unbound/unbound.conf.d/zz-outgoing-port.conf(手作業で追加。戻すときは、このファイルを削除して unbound-control reload) |
+| 2026-12-01 | nas001b の「NTP同期失敗」(nas001b の定期再起動の直後。11/15、11/29):/home/script/hwclock_sync_rtc0.sh の同期先が、nas001b に依存する NFS ブートの ntp003・ntp002 だけだったため、nas001b の起動直後は同期できなかった。同期先の先頭に ntp001(192.168.200.9)を足した(9行目を targets=("192.168.200.9" "192.168.200.13" "192.168.200.12") に変更) | nas001b の /home/script/hwclock_sync_rtc0.sh(手作業で変更。コピーは hwclock_sync_rtc0.sh.bk20261201) |
+| 2026-12-01 | wap001b の「eth1 seems to be down」(nas001b の定期再起動の時刻。11/1、11/15、11/29、12/1):/home/script/lan.sh の ping の送り先が nas001b(192.168.200.7)で、nas001b の再起動と重なると、インターフェースが止まったと判定していた(実際のインターフェースの停止は無かった)。送り先を 192.168.200.1 に、対象のインターフェースを eth2 に変更した(3行目 IP_FOR_TEST="192.168.200.1"、8行目 INTERFACE="eth2") | wap001b の /home/script/lan.sh(手作業で変更。変更前の内容の写しは lan.sh.bk20261201) |
+| 2026-12-01 | logbackup001 の「augenrules[番号]: failure 1」の行をログ監視から外した:監査の規則を読み込むときに表示される設定値(auditctl -f。0=silent 1=printk 2=panic、既定は 1)で、失敗の記録ではない。規則の読み込みの失敗の行は外していない | roles/zabbix_templates/defaults/main.yml(zabbix_log_exclude。コミット 54cece4) |
+| 2026-12-01 | wap001b の「kernel: usb 3-1: clear tt 番号 (8000) error -32」の行をログ監視から外した:backup001 が USB で接続し直したとき(backup001 の OS の起動・再起動など)に、wap001b の USB ハブが出す記録。backup001 の接続が切れたことは、wap001b の usb0 の Link down と backup001 の死活監視で検知する | roles/zabbix_templates/defaults/main.yml(zabbix_log_exclude。コミット 54cece4) |
+| 2026-12-01 | raspberrypi-desktop の「apt.systemd.daily[番号]: tar: Exiting with failure status due to previous errors」(2026-11-29 6:36)の行をログ監視から外した:Ubuntu の OS 標準の自動更新(unattended-upgrade)は、パッケージを導入する前の設定ファイルの確認で、新しいパッケージの conffiles の各行をファイル名として tar に渡す。binutils の更新(2.46-3ubuntu2 → 2.46-3ubuntu2.1)の conffiles に「remove-on-upgrade /etc/gprofng.rc」(更新時にその設定ファイルを削除する指定)の行があり、行全体をファイル名として渡したため、tar が「Not found in archive」とこの行を出した。パッケージの更新は正常に終わっている。unattended-upgrades の不具合で、開発元は 2026-11-12 のコミット e8cc4e7 で修正済み(2.14 までのリリースには入っていない。Ubuntu 26.04 向けの修正版の時期は未確認)。OS のパッケージのファイル(/usr/bin/unattended-upgrade)と apt の設定は変更していない。ログ監視から外すのは根本の修正ではない | roles/zabbix_templates/defaults/main.yml(zabbix_log_exclude。コミット bab2d47) |
+| 2026-12-01 | raspberrypi-desktop の「rundeckd.service: Failed with result 'exit-code'」を直した:Rundeck(Java)は、停止の合図(SIGTERM)を受けると終了コード 143 で終了する。rundeckd.service は、Rundeck のパッケージの /etc/init.d/rundeckd から systemd が自動で作る定義(/run/systemd/generator.late/rundeckd.service)で、正常終了として扱う終了コードは 0 と 5・6 だけのため、通常の停止のたびに失敗と記録していた(2026-11-10〜11-30 の停止 6 回が、すべて終了コード 143。Zabbix が収集したのは、OS の再起動を伴わない 4 回)。追加の設定ファイル /etc/systemd/system/rundeckd.service.d/success-exit-status.conf(SuccessExitStatus=143)を置いた。/etc/init.d/rundeckd と自動で作られる定義は変更していない。143 以外の終了コードは、これまでどおり失敗と記録される。22:23:59 の再起動の試験で、停止の記録が「Deactivated successfully」になり、Zabbix の検知が出ないことを確認 | rundeck_service_exit_status.yml(コミット 2a97563) |
+| 2026-12-01 | cache001b の unbound.log の 12月のローテーションを確認:2026-12-01 0:16:20 に切り替わり、切り替え前から動いていた unbound が、新しいファイルに書き込みを続けている(postrotate の unbound-control log_reopen が働いている)。所有者・権限は定義どおり(unbound:unbound、664) | cache001b の /etc/logrotate.d/unbound(変更なし) |
 
-- 確認待ち:ntp003 の次の OS 再起動(2026-11-29 2:59 の定期の再起動)のあと、rpi-poe・raspberrypi-poe-pwm の行が出なくなること
-- 確認待ち:raspberrypi-zabbix の次の OS 再起動(2026-11-29 1:59 の定期の再起動)のあと、snmpd の起動失敗の行が出なくなること
-- 未対応(原因を調べて対応する):NW 機器(NVR510・NVR500・WLX212)のインターフェースの自動検出のエラー(通信量などの項目が作られていない)、raspberrypi-desktop の rundeckd.service
-- 未対応(利用者が決める):NW 機器の監視内容の見直し(何を監視し、何を画面に出すか、トラップを受けるか)
+- 確認済み(2026-11-29):ntp003 は 11/29 0:31 の再起動のあと rpi-poe・raspberrypi-poe-pwm の行が出ていない。raspberrypi-zabbix は 11/29 2:00 の再起動のあと snmpd の起動失敗の行が出ていない
+- 確認待ち:nas001b の次の定期再起動(2026-12-13 0:29)のあと、nas001b の「NTP同期失敗」と wap001b の「seems to be down」が出ないこと
+- 確認待ち:backup001 の次の定期再起動(2026-12-12 23:29)のあと、wap001b の clear tt の行が収集されないこと
+- 確認待ち:logbackup001 の次の再起動(2026-12-31 23:59)のあと、augenrules の行が収集されないこと
+- 経過を見る:named の query failed(cache001b の unbound の送信元ポートの変更のあと)、raspberrypi-desktop の USB 接続の NIC の切断の回数(7.3)
+- 未対応(利用者の回答待ち):定期処理どおりに出る検知の扱い(7.3 の最後の行)
+- 未対応:NW 機器のインターフェースの監視のダッシュボード(Global view)への表示
 - 未対応(ログ監視とは別に対応する):Waveshare 製の PoE HAT のファン制御が働いていない。config.txt の公式 PoE HAT 用の設定(温度のしきい値)は Waveshare 製の HAT のファンを制御しない(proxy001b・ntp003 で確認。wap001b の config.txt にも dtoverlay=rpi-poe-plus があり、同じ -EINVAL・-22 が出ている)。ファンの現在の動作と、HAT の型番ごとの制御方法は未確認
+
+### 7.3 ログ以外の検知の調査結果
+
+| 日時 | 検知 | 原因 | 対応 |
+|---|---|---|---|
+| 2026-11-21〜11-22 | backup001 の ICMP 応答なし | wap001b の記録では、11/21 11:40:20 に backup001 の USB が切断され、11/22 10:36:35 に再認識された。電圧不足の直後の USB の切断(backup001 は Raspberry Pi 3A+ で、wap001b につないだ USB ハブから、通信と電源を1本の USB ケーブルで受けている) | 利用者が OS の再起動で復旧させ、2026-11-28 に USB ケーブルを交換した。交換後は電圧不足の記録が無い(最後は 11/28 21:58:15。12/1 10:17 の時点で throttled=0x0)。12/1 22:28 までの読み取りで再発していない |
+| 2026-11-28 22:00〜22:09 | backup001 の ICMP 応答なし | USB ケーブルの交換のための停止(21:58 に停止、22:09 に起動) | 対応なし。同日 23:29 のジョブによる再起動は行われなかった |
+| 2026-11-29 0:31〜0:32 | ntp002・ntp003 の has been restarted | nas001b の 0:29 の定期再起動に伴う、NFS ブートのサーバーの強制的な再起動(docs/design/06_rundeck.md の 9章に記録済みの動き) | 対応なし |
+| 2026-11-29 0:11〜0:12 | NVR500 の Unavailable by ICMP ping | NVR510 配下のスイッチのポートへの SNMP の問い合わせで、NVR510 が通信を処理しきれなくなっていた(7.2 の 2026-11-29 の行)。NVR500 と PLC の問題ではない | 2026-11-29 0:17 ごろに対応済み(スイッチのポートを監視の対象から外した) |
+| 2026-11-30 1:06〜5:29 | NVR500 の Unavailable by ICMP ping | NVR510 と NVR500 の間の PLC の通信の途絶。NVR500 は停止・再起動していない | 利用者が PLC の電源の切→入で復旧させた。監視の変更なし |
+| 2026-12-01 9:22 | gps001b の予定外の再起動(has been restarted) | 9:21:21 に、gps001b と、別のスイッチにつながる2台のポートが同時に link down した(NVR510 のログ)。配線作業はしていない。共通の電源側の瞬間的な乱れと推定(電源の直接の記録は無い) | 設定の変更なし |
+| 2026-06〜 | raspberrypi-desktop の USB 接続の NIC(enx6c6e070e4048、r8152)が USB から切断されて再認識される(11月下旬から増加。12/1 は 8:13〜9:24 に 11 回) | bond0(active-backup)の予備系で、主系は内蔵の enp0s25 のため通信への影響は無い。自動サスペンドは無効で、省電力の設定が原因ではない。現物(NIC 本体・差し込み口・接続)の側 | 設定の変更なし。監視はそのまま。現物の対応を行うかは利用者が決める |
+| 定期処理のたび | has been restarted、Service … is not active、UDP port 123 is not listening、Number of installed packages has been changed、Operating system description has changed、wap001b の Interface usb0: Link down | 定期パッケージ更新と定期再起動。障害は自動で解決する | 扱いは未決定。定期再起動の時間帯をメンテナンス期間(データ収集あり)に登録する案を生成AIが示し、利用者の回答待ち |
+
+- raspberrypi-desktop では、OS の自動更新(unattended-upgrade)が Java などを更新すると、needrestart が rundeckd を自動で再起動する(2026-11-20 6:53 の記録で確認)。その時刻に実行中のジョブがあった場合の動きは未確認
