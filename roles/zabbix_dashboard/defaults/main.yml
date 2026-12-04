@@ -16,10 +16,10 @@ zabbix_dashboard_remove_types: [item, svggraph, geomap]
 # 位置・大きさだけを変えるウィジェット(種類で指定。設定は変更しない)
 #   横は 72 列。x=左端、y=上端、width=幅、height=高さ
 zabbix_dashboard_layout:
-  systeminfo: {x: "24", y: "15", width: "36", height: "4"}     # System information
-  clock: {x: "60", y: "15", width: "12", height: "4"}          # 時計
-  hostavail: {x: "0", y: "15", width: "24", height: "4"}       # ホスト稼働状況
-  problemsbysv: {x: "36", y: "13", width: "36", height: "2"}   # 重要度別の障害数
+  systeminfo: {x: "24", y: "13", width: "36", height: "4"}     # System information
+  clock: {x: "60", y: "13", width: "12", height: "4"}          # 時計
+  hostavail: {x: "0", y: "13", width: "24", height: "4"}       # ホスト稼働状況
+  problemsbysv: {x: "36", y: "11", width: "36", height: "2"}   # 重要度別の障害数
   problems: {x: "36", y: "0", width: "36", height: "5"}        # 現在の障害
 
 # 表(Top hosts)のウィジェット。名前で見分け、同じ名前のものが無ければ追加する
@@ -38,7 +38,7 @@ zabbix_dashboard_tophosts:
     x: "0"
     y: "0"
     width: "36"
-    height: "15"
+    height: "13"
     maintenance: "1"
     show_lines: "25"
     reference: NLVMO
@@ -73,7 +73,7 @@ zabbix_dashboard_tophosts:
     x: "36"
     y: "5"
     width: "36"
-    height: "8"
+    height: "6"
     maintenance: "1"
     show_lines: "10"
     reference: PROCS
