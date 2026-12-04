@@ -104,7 +104,7 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 
 | ウィジェット | 内容 |
 |---|---|
-| サーバー・NW機器の状態(Top hosts) | 全22台(メンテナンス中のホストも表示)、ホスト名順。列はホスト名、死活(ICMP)、CPU 使用率、メモリ使用率、ディスク使用率(/)、ディスク使用率(C:)。左上に置き、22台が収まるように高さを広げた |
+| サーバー・NW機器の状態(Top hosts) | 全22台(メンテナンス中のホストも表示)、ホスト名順。列はホスト名、死活(ICMP)、CPU 使用率、メモリ使用率、ディスク使用率(/)、ディスク使用率(C:)。左上に置く。高さに収まらない下の行は、ウィジェットの中でスクロールする(2026-12-04 利用者の指示) |
 | 主要サーバーのプロセス(Top hosts。追加) | gps001b、ntp001〜ntp004、proxy001b、proxyvm001b、dns001b、dns002b、cache001b(ホストグループ Role/GPS、Role/NTP、Role/Proxy、Role/DNS、Role/Cache)。列はホスト名、chrony、NTP(UDP 123)、gpsd、named、unbound、squid、squidsrv。動作中は緑、停止は赤。項目が無いホストの列は空欄 |
 | System information、時計、ホスト稼働状況、重要度別の障害数、現在の障害 | 位置・大きさだけを変更(設定は初期データのまま) |
 | Performance、Performance のグラフ、Geomap | 削除(Performance は Zabbix server 自身の処理量。Geomap はホストに緯度・経度を登録していないため何も表示されない) |
