@@ -41,3 +41,6 @@
 
 - Global view の「サーバー・NW機器の状態」は全ホストを表示するため、登録したホストは自動で表示される
 - 表示行数は 25(roles/zabbix_dashboard/defaults/main.yml の show_lines)。登録ホストが 25台を超える場合は show_lines を変更して zabbix_dashboard.yml を実行する
+- 「主要サーバーのプロセス」は、ホストグループ Role/GPS、Role/NTP、Role/Proxy、Role/DNS、Role/Cache のホストを表示する。この5つのグループに登録したホストは自動で表示される
+  - 表示行数は 10、ウィジェットの高さは 10台分(height 6)。10台を超える場合は、この表の show_lines と height を変更して zabbix_dashboard.yml を実行する
+  - 別の役割のホストやプロセスを表示する場合は、この表の groups と columns に追加する。列の item は、独自テンプレートの数値の項目の名前(Service <ユニット名> running)を書く

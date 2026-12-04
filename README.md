@@ -39,7 +39,7 @@ Zabbix 7.0 LTS の監視基盤(サーバー・DB・エージェント・監視�
 | zabbix_templates.yml | 独自テンプレート(Base-・Time-・Role-・Net-)の登録 | Zabbix API | - |
 | zabbix_hosts.yml | ホスト登録(グループ所属・テンプレートのリンク・インターフェース) | Zabbix API | zabbix_groups.yml、zabbix_templates.yml 実行済み |
 | zabbix_maintenance.yml | メンテナンス期間の登録 | Zabbix API | zabbix_hosts.yml 実行済み |
-| zabbix_dashboard.yml | 標準ダッシュボード「Global view」のウィジェット編集 | localhost(humidai002 から Zabbix API) | zabbix_hosts.yml 実行済み |
+| zabbix_dashboard.yml | 標準ダッシュボード「Global view」のウィジェットの削除・追加・配置 | localhost(humidai002 から Zabbix API) | zabbix_templates.yml、zabbix_hosts.yml 実行済み |
 
 ## 実行方法
 
