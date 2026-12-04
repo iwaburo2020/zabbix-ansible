@@ -132,6 +132,9 @@ zabbix_eventlog_exclude:
 #   logs      : Linux のログファイル(Active)
 #   eventlogs : Windows のイベントログ(Active)
 #   units     : systemd のユニット(Passive、ActiveState が active 以外で障害)
+#               ユニットごとに、数値の項目「Service <ユニット名> running」(active なら 1、それ以外は 0)も作る。
+#               ダッシュボードの表で色を付けるための項目で、ActiveState の値から作る(エージェントへの問い合わせは増えない)
+#   unit_labels: 数値の項目の名前に使う呼び名(ユニット名がマクロのときに指定する)
 #   udp_listen: UDP の待受ポート(Passive、待受が無ければ障害)
 #   macros    : テンプレートマクロ(例外はホスト側マクロで上書き)
 #   snmp_if   : NW機器(SNMP)のインターフェースの自動検出(Net-Yamaha-IF の説明を参照)
@@ -144,6 +147,7 @@ zabbix_custom_templates:
     macros:
       - {macro: "{$TIME.CHRONY.UNIT}", value: chrony.service}
     units: ["{$TIME.CHRONY.UNIT}"]
+    unit_labels: {"{$TIME.CHRONY.UNIT}": chrony}
   - name: Time-timesyncd
     units: [systemd-timesyncd.service]
   - name: Role-Zabbix

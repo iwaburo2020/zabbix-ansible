@@ -4,56 +4,102 @@
 zabbix_dashboard_api_url: "http://{{ hostvars['raspberrypi-zabbix'].ansible_host }}/zabbix/api_jsonrpc.php"
 zabbix_dashboard_api_token: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') + '/.zabbix_api_token') }}"
 
-# 編集するダッシュボード
+# 編集するダッシュボード(1ページ目)
 zabbix_dashboard_name: Global view
 
-# 編集するウィジェット(Global view の初期データ「Top hosts by CPU utilization」、widgetid 1)
-#   位置・大きさは初期データのまま。対象は全ホスト(サーバー19台、NW機器3台)、ホスト名順
-#   maintenance: 1 = メンテナンス中のホスト(gps001b の定期再起動中など)も表示する
-#   reference  : 初期データの値を引き継ぐ
-zabbix_dashboard_widget:
-  widgetid: "1"
-  type: tophosts
-  name: サーバー・NW機器の状態
-  x: "0"
-  y: "0"
-  width: "24"
-  height: "4"
-  view_mode: "0"
-  maintenance: "1"
-  show_lines: "25"
-  order_column: "0"
-  reference: NLVMO
+# 削除するウィジェット(種類で指定。Global view の初期データに1個ずつある)
+#   item    : Performance(Zabbix server が1秒間に処理している値の数)
+#   svggraph: Performance のグラフ
+#   geomap  : 地図(ホストに緯度・経度を登録していないため、何も表示されない)
+zabbix_dashboard_remove_types: [item, svggraph, geomap]
 
-# 表の列(左から順)
-#   item       : アイテム名(全ホストで同じ名前のアイテムの値を表示。アイテムが無いホストは空欄)
-#   decimals   : 小数点以下の桁数
-#   base_color : 背景色(しきい値未満のとき)
-#   thresholds : しきい値以上のときの背景色
-zabbix_dashboard_columns:
-  - name: ホスト名
-  - name: 死活(ICMP)
-    item: ICMP ping
-    decimals: "0"
-    base_color: FF4000                       # 0(Down)は赤
-    thresholds:
-      - {threshold: "1", color: 4CAF50}      # 1(Up)は緑
-  - name: CPU使用率
-    item: CPU utilization
-    decimals: "1"
-    thresholds: "{{ zabbix_dashboard_util_thresholds }}"
-  - name: メモリ使用率
-    item: Memory utilization
-    decimals: "1"
-    thresholds: "{{ zabbix_dashboard_util_thresholds }}"
-  - name: ディスク使用率(/)
-    item: "FS [/]: Space: Used, in %"
-    decimals: "1"
-    thresholds: "{{ zabbix_dashboard_util_thresholds }}"
-  - name: ディスク使用率(C:)
-    item: "FS [Windows7_OS(C:)]: Space: Used, in %"
-    decimals: "1"
-    thresholds: "{{ zabbix_dashboard_util_thresholds }}"
+# 位置・大きさだけを変えるウィジェット(種類で指定。設定は変更しない)
+#   横は 72 列。x=左端、y=上端、width=幅、height=高さ
+zabbix_dashboard_layout:
+  systeminfo: {x: "36", y: "5", width: "24", height: "5"}      # System information
+  clock: {x: "60", y: "5", width: "12", height: "5"}           # 時計
+  hostavail: {x: "0", y: "10", width: "21", height: "2"}       # ホスト稼働状況
+  problemsbysv: {x: "21", y: "10", width: "51", height: "2"}   # 重要度別の障害数
+  problems: {x: "0", y: "12", width: "72", height: "6"}        # 現在の障害
+
+# 表(Top hosts)のウィジェット。名前で見分け、同じ名前のものが無ければ追加する
+#   groups     : 表示するホストのホストグループ(指定しなければ全ホスト)
+#   maintenance: 1 = メンテナンス中のホスト(定期再起動中など)も表示する
+#   show_lines : 表示する行数の上限
+#   reference  : ウィジェットごとに別の値(英大文字5文字)。NLVMO は初期データの値
+#   columns(左から順)
+#     item       : アイテム名(同じ名前のアイテムの値を表示。アイテムが無いホストは空欄)
+#     decimals   : 小数点以下の桁数
+#     base_color : 背景色(しきい値未満のとき)
+#     thresholds : しきい値以上のときの背景色
+zabbix_dashboard_tophosts:
+  # 全ホスト(サーバー19台、NW機器3台)、ホスト名順
+  - name: サーバー・NW機器の状態
+    x: "0"
+    y: "0"
+    width: "36"
+    height: "10"
+    maintenance: "1"
+    show_lines: "25"
+    reference: NLVMO
+    columns:
+      - name: ホスト名
+      - name: 死活(ICMP)
+        item: ICMP ping
+        decimals: "0"
+        base_color: "{{ zabbix_dashboard_color_ng }}"                          # 0(Down)は赤
+        thresholds:
+          - {threshold: "1", color: "{{ zabbix_dashboard_color_ok }}"}         # 1(Up)は緑
+      - name: CPU使用率
+        item: CPU utilization
+        decimals: "1"
+        thresholds: "{{ zabbix_dashboard_util_thresholds }}"
+      - name: メモリ使用率
+        item: Memory utilization
+        decimals: "1"
+        thresholds: "{{ zabbix_dashboard_util_thresholds }}"
+      - name: ディスク使用率(/)
+        item: "FS [/]: Space: Used, in %"
+        decimals: "1"
+        thresholds: "{{ zabbix_dashboard_util_thresholds }}"
+      - name: ディスク使用率(C:)
+        item: "FS [Windows7_OS(C:)]: Space: Used, in %"
+        decimals: "1"
+        thresholds: "{{ zabbix_dashboard_util_thresholds }}"
+  # 主要サーバー(gps001b、ntp001〜ntp004、proxy001b、proxyvm001b、dns001b、dns002b、cache001b)のプロセスの状態
+  #   Linux の列: 独自テンプレートの数値の項目(Service … running、UDP port 123 listening)。1 = 動作中(緑)、0 = 停止(赤)
+  #   squidsrv  : Windows by Zabbix agent の項目。0 = Running(緑)、1 以上 = 停止など(赤)
+  - name: 主要サーバーのプロセス
+    x: "36"
+    y: "0"
+    width: "36"
+    height: "5"
+    maintenance: "1"
+    show_lines: "10"
+    reference: PROCS
+    groups: [Role/GPS, Role/NTP, Role/Proxy, Role/DNS, Role/Cache]
+    columns:
+      - name: ホスト名
+      - {name: chrony, item: Service chrony running, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
+      - {name: NTP(UDP 123), item: UDP port 123 listening, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
+      - {name: gpsd, item: Service gpsd.service running, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
+      - {name: named, item: Service named.service running, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
+      - {name: unbound, item: Service unbound.service running, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
+      - {name: squid, item: Service squid.service running, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
+      - name: squidsrv
+        item: 'State of service "squidsrv" (Squid for Windows)'
+        decimals: "0"
+        base_color: "{{ zabbix_dashboard_color_ok }}"                          # 0(Running)は緑
+        thresholds:
+          - {threshold: "1", color: "{{ zabbix_dashboard_color_ng }}"}         # 1 以上は赤
+
+# 色
+zabbix_dashboard_color_ok: 4CAF50   # 緑
+zabbix_dashboard_color_ng: FF4000   # 赤
+
+# 1 = 動作中(緑)のしきい値
+zabbix_dashboard_run_thresholds:
+  - {threshold: "1", color: "{{ zabbix_dashboard_color_ok }}"}
 
 # 使用率のしきい値(初期データの「Top hosts by CPU utilization」と同じ値・色)
 zabbix_dashboard_util_thresholds:

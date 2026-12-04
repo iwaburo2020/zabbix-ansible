@@ -31,6 +31,7 @@
 監視方式の意味:
 - ログ(Active): ログファイル・イベントログを Active チェックで収集(条件は 04_monitoring.md)
 - ユニット(Passive): systemd ユニットの ActiveState が active 以外で障害
+  - ユニットごとに、数値の項目「Service <ユニット名> running」(キー unit.running[…]、active なら 1、それ以外は 0)も作る。ActiveState の値から作る項目(エージェントへの問い合わせは増えない)で、ダッシュボードの表の色付けに使う。Time-chrony の項目名は「Service chrony running」
 - UDP 待受(Passive): 指定ポートの待受が無ければ障害
 
 | テンプレート | 監視方式 | 監視対象 | テンプレートマクロ |

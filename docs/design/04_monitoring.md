@@ -97,17 +97,21 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 
 - 定義: zabbix_dashboard.yml(ロール zabbix_dashboard)
 - community.zabbix 4.1.0 にダッシュボード用のモジュールが無いため、humidai002(localhost)から ansible.builtin.uri で Zabbix API(dashboard.get / dashboard.update)を直接呼ぶ
-- 対象ウィジェット以外(位置・設定)は変更しない。内容が同じ場合は更新しない(changed=0)
+- 定義(roles/zabbix_dashboard/defaults/main.yml)に無いウィジェットの設定は変更しない。内容が同じ場合は更新しない(changed=0)
+- 表で使うホストグループの ID は、実行のたびに hostgroup.get で取得する
 
-### 5.1 Global view の変更内容
+### 5.1 Global view の変更内容(2026-12-04 に利用者が承認した内容に変更)
 
-| 項目 | 内容 |
+| ウィジェット | 内容 |
 |---|---|
-| 対象ウィジェット | widgetid 1(初期データの Top hosts)。位置・大きさは初期データのまま |
-| 名前 | サーバー・NW機器の状態 |
-| 表示するホスト | 全22台(メンテナンス中のホストも表示)、ホスト名順 |
-| 列 | ホスト名、死活(ICMP)、CPU 使用率、メモリ使用率、ディスク使用率(/)、ディスク使用率(C:) |
-| その他のウィジェット(8個) | 変更なし |
+| サーバー・NW機器の状態(Top hosts) | 全22台(メンテナンス中のホストも表示)、ホスト名順。列はホスト名、死活(ICMP)、CPU 使用率、メモリ使用率、ディスク使用率(/)、ディスク使用率(C:)。左上に置き、22台が収まるように高さを広げた |
+| 主要サーバーのプロセス(Top hosts。追加) | gps001b、ntp001〜ntp004、proxy001b、proxyvm001b、dns001b、dns002b、cache001b(ホストグループ Role/GPS、Role/NTP、Role/Proxy、Role/DNS、Role/Cache)。列はホスト名、chrony、NTP(UDP 123)、gpsd、named、unbound、squid、squidsrv。動作中は緑、停止は赤。項目が無いホストの列は空欄 |
+| System information、時計、ホスト稼働状況、重要度別の障害数、現在の障害 | 位置・大きさだけを変更(設定は初期データのまま) |
+| Performance、Performance のグラフ、Geomap | 削除(Performance は Zabbix server 自身の処理量。Geomap はホストに緯度・経度を登録していないため何も表示されない) |
+
+- 「主要サーバーのプロセス」の Linux の列は、独自テンプレートの数値の項目「Service <ユニット名> running」(active なら 1、それ以外は 0。03_groups_templates.md の 3章)と「UDP port 123 listening」を表示する。Top hosts は数値の項目にしか色を付けられないため
+- squidsrv の列は、Windows by Zabbix agent の項目「State of service "squidsrv" (Squid for Windows)」(0 = Running)を表示する
+- ウィジェットは種類と名前で見分ける(widgetid は使わない)
 
 - Global view の「ホスト稼働状況」は合計19台と表示される(初期設定ではエージェントのインターフェースだけを数えるため、ネットワーク機器3台は含まれない)
 

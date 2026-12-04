@@ -1,7 +1,7 @@
 ---
-# ① Global view の現在の定義を取得する
-# ② 対象ウィジェットの変更後の定義を作り、現在の定義と比較する(fields は name 順に並べて比較)
-# ③ 違いがある場合だけ dashboard.update で更新する(対象以外のウィジェットは取得した定義のまま渡す)
+# ① Global view の現在の定義と、表で使うホストグループの ID を取得する
+# ② 変更後のウィジェットの一覧を作り(templates/widgets.yml.j2)、現在の一覧と比較する(並び順の違いは無視する)
+# ③ 違いがある場合だけ dashboard.update で更新する(一覧に無いウィジェットは削除され、widgetid の無いものは追加される)
 
 - name: ダッシュボード取得
   ansible.builtin.uri:
@@ -27,27 +27,53 @@
     or zabbix_dashboard_get.json.result | length != 1
     or zabbix_dashboard_get.json.result[0].pages | length != 1
 
-- name: 変更後のウィジェット定義を作成して比較
-  ansible.builtin.set_fact:
-    zabbix_dashboard_widgets: "{{ zabbix_dashboard_page.widgets | rejectattr('widgetid', 'equalto', zabbix_dashboard_widget.widgetid) | list + [zabbix_dashboard_new_widget_] }}"
-    zabbix_dashboard_changed: >-
-      {{ (zabbix_dashboard_current | dict2items | rejectattr('key', 'equalto', 'fields') | items2dict)
-         != (zabbix_dashboard_new_widget_ | dict2items | rejectattr('key', 'equalto', 'fields') | items2dict)
-         or (zabbix_dashboard_current.fields | sort(attribute='name'))
-         != (zabbix_dashboard_new_widget_.fields | sort(attribute='name')) }}
+- name: ホストグループ取得
+  ansible.builtin.uri:
+    url: "{{ zabbix_dashboard_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_dashboard_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: hostgroup.get
+      params:
+        output: [groupid, name]
+        filter:
+          name: "{{ zabbix_dashboard_group_names }}"
+      id: 1
   vars:
-    zabbix_dashboard_page: "{{ zabbix_dashboard_get.json.result[0].pages[0] }}"
-    zabbix_dashboard_current: "{{ zabbix_dashboard_page.widgets | selectattr('widgetid', 'equalto', zabbix_dashboard_widget.widgetid) | first }}"
-    zabbix_dashboard_new_widget_:
-      widgetid: "{{ zabbix_dashboard_widget.widgetid }}"
-      type: "{{ zabbix_dashboard_widget.type }}"
-      name: "{{ zabbix_dashboard_widget.name }}"
-      x: "{{ zabbix_dashboard_widget.x }}"
-      y: "{{ zabbix_dashboard_widget.y }}"
-      width: "{{ zabbix_dashboard_widget.width }}"
-      height: "{{ zabbix_dashboard_widget.height }}"
-      view_mode: "{{ zabbix_dashboard_widget.view_mode }}"
-      fields: "{{ lookup('ansible.builtin.template', 'tophosts_fields.yml.j2') | from_yaml }}"
+    zabbix_dashboard_group_names: "{{ zabbix_dashboard_tophosts | selectattr('groups', 'defined') | map(attribute='groups') | flatten | unique | list }}"
+  register: zabbix_dashboard_groups
+  failed_when: >-
+    zabbix_dashboard_groups.json is not defined
+    or zabbix_dashboard_groups.json.error is defined
+    or zabbix_dashboard_groups.json.result | length != zabbix_dashboard_group_names | length
+
+- name: 変更後のウィジェットの一覧を作成
+  ansible.builtin.set_fact:
+    zabbix_dashboard_widgets: "{{ lookup('ansible.builtin.template', 'widgets.yml.j2') | from_yaml }}"
+  vars:
+    cur: "{{ zabbix_dashboard_get.json.result[0].pages[0].widgets }}"
+    gid: "{{ dict(zabbix_dashboard_groups.json.result | map(attribute='name') | zip(zabbix_dashboard_groups.json.result | map(attribute='groupid'))) }}"
+
+- name: 現在の一覧と比較
+  ansible.builtin.set_fact:
+    zabbix_dashboard_changed: "{{ zabbix_dashboard_cur_norm != zabbix_dashboard_new_norm }}"
+  vars:
+    zabbix_dashboard_cur_norm: >-
+      {%- set r = [] -%}
+      {%- for w in zabbix_dashboard_get.json.result[0].pages[0].widgets -%}
+      {%- set _ = r.append(w | combine({'fields': w.fields | sort(attribute='name')}) | to_json(sort_keys=true)) -%}
+      {%- endfor -%}
+      {{ r | sort }}
+    zabbix_dashboard_new_norm: >-
+      {%- set r = [] -%}
+      {%- for w in zabbix_dashboard_widgets -%}
+      {%- set _ = r.append(w | combine({'fields': w.fields | sort(attribute='name')}) | to_json(sort_keys=true)) -%}
+      {%- endfor -%}
+      {{ r | sort }}
 
 - name: ダッシュボード更新
   ansible.builtin.uri:

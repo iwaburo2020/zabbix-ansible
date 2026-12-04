@@ -63,6 +63,19 @@ zabbix_export:
               expression: {{ ('last(/' ~ t ~ '/' ~ key ~ ')<>"active"') | to_json }}
               name: {{ ('Service ' ~ u ~ ' is not active') | to_json }}
               priority: AVERAGE
+{# ダッシュボードの表(Top hosts)で色を付けるための数値の項目。上の項目の値から作る(active なら 1、それ以外は 0)。エージェントへの問い合わせは増えない #}
+{% set run_key = 'unit.running["' ~ u ~ '"]' %}
+        - uuid: {{ uuid4(t ~ '/' ~ run_key) }}
+          name: {{ ('Service ' ~ ((item.unit_labels | default({}))[u] | default(u)) ~ ' running') | to_json }}
+          type: DEPENDENT
+          key: {{ run_key | to_json }}
+          delay: '0'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - {{ 'return value === "active" ? 1 : 0;' | to_json }}
+          master_item:
+            key: {{ key | to_json }}
 {% endfor %}
 {% for p in item.udp_listen | default([]) %}
 {% set key = 'net.udp.listen[' ~ p ~ ']' %}
