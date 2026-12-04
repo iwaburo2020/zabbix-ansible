@@ -16,11 +16,11 @@ zabbix_dashboard_remove_types: [item, svggraph, geomap]
 # 位置・大きさだけを変えるウィジェット(種類で指定。設定は変更しない)
 #   横は 72 列。x=左端、y=上端、width=幅、height=高さ
 zabbix_dashboard_layout:
-  systeminfo: {x: "36", y: "6", width: "36", height: "6"}      # System information
-  clock: {x: "60", y: "0", width: "12", height: "6"}           # 時計
+  systeminfo: {x: "48", y: "14", width: "24", height: "5"}     # System information
+  clock: {x: "36", y: "6", width: "36", height: "6"}           # 時計
   hostavail: {x: "0", y: "12", width: "21", height: "2"}       # ホスト稼働状況
   problemsbysv: {x: "21", y: "12", width: "51", height: "2"}   # 重要度別の障害数
-  problems: {x: "0", y: "14", width: "72", height: "5"}        # 現在の障害
+  problems: {x: "0", y: "14", width: "48", height: "5"}        # 現在の障害
 
 # 表(Top hosts)のウィジェット。名前で見分け、同じ名前のものが無ければ追加する
 #   groups     : 表示するホストのホストグループ(指定しなければ全ホスト)
@@ -72,7 +72,7 @@ zabbix_dashboard_tophosts:
   - name: 主要サーバーのプロセス
     x: "36"
     y: "0"
-    width: "24"
+    width: "36"
     height: "6"
     maintenance: "1"
     show_lines: "10"
