@@ -1,0 +1,28 @@
+{#- アクション a(action.get の結果、または登録する定義)から、比較に使う項目だけを取り出す。値はすべて文字列にする -#}
+{%- macro op_sig(o) -%}
+{{ (o.operationtype | string) ~ '|' ~ (o.esc_step_from | default('') | string) ~ '|' ~ (o.esc_step_to | default('') | string) ~ '|' ~ (o.esc_period | default('') | string)
+   ~ '|' ~ (o.opmessage.default_msg | default('') | string) ~ '|' ~ (o.opmessage.mediatypeid | default('') | string)
+   ~ '|' ~ (o.opmessage_usr | default([]) | map(attribute='userid') | map('string') | sort | join(','))
+   ~ '|' ~ (o.opmessage_grp | default([]) | map(attribute='usrgrpid') | map('string') | sort | join(',')) }}
+{%- endmacro -%}
+name: {{ a.name | to_json }}
+eventsource: {{ a.eventsource | string | to_json }}
+status: {{ a.status | string | to_json }}
+esc_period: {{ a.esc_period | string | to_json }}
+pause_suppressed: {{ a.pause_suppressed | string | to_json }}
+notify_if_canceled: {{ a.notify_if_canceled | string | to_json }}
+evaltype: {{ a.filter.evaltype | string | to_json }}
+conditions:
+{% for c in a.filter.conditions %}
+  - {{ ((c.conditiontype | string) ~ '|' ~ (c.operator | string) ~ '|' ~ (c.value | string)) | to_json }}
+{% endfor %}
+operations:
+{% for o in a.operations %}
+  - {{ op_sig(o) | to_json }}
+{% endfor %}
+recovery_operations:
+{% for o in a.recovery_operations | default([]) %}
+  - {{ ('r|' ~ (o.operationtype | string) ~ '|' ~ (o.opmessage.default_msg | default('') | string) ~ '|' ~ (o.opmessage.mediatypeid | default('') | string)
+        ~ '|' ~ (o.opmessage_usr | default([]) | map(attribute='userid') | map('string') | sort | join(','))) | to_json }}
+{% endfor %}
+update_operations: {{ a.update_operations | default([]) | length }}

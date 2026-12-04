@@ -40,6 +40,7 @@ Zabbix 7.0 LTS の監視基盤(サーバー・DB・エージェント・監視�
 | zabbix_hosts.yml | ホスト登録(グループ所属・テンプレートのリンク・インターフェース) | Zabbix API | zabbix_groups.yml、zabbix_templates.yml 実行済み |
 | zabbix_maintenance.yml | メンテナンス期間の登録 | Zabbix API | zabbix_hosts.yml 実行済み |
 | zabbix_dashboard.yml | 標準ダッシュボード「Global view」のウィジェットの削除・追加・配置 | localhost(humidai002 から Zabbix API) | zabbix_templates.yml、zabbix_hosts.yml 実行済み |
+| zabbix_mail.yml | メール通知の登録(メディアタイプ、送信先、アクション) | localhost(humidai002 から Zabbix API) | zabbix_server.yml 実行済み、下の表のメール通知の3ファイルを作成済み |
 
 ## 実行方法
 
@@ -53,6 +54,9 @@ Zabbix 7.0 LTS の監視基盤(サーバー・DB・エージェント・監視�
 |---|---|
 | Zabbix API トークン | humidai002 の `~/.zabbix_api_token`(権限 600) |
 | SNMP コミュニティー名 | humidai002 の `~/.zabbix_snmp_community`(権限 600) |
+| メール通知の送信元のアドレス(Google アカウント) | humidai002 の `~/.zabbix_mail_from`(権限 600) |
+| メール通知の送信元のアプリパスワード | humidai002 の `~/.zabbix_mail_password`(権限 600) |
+| メール通知の送信先のアドレス | humidai002 の `~/.zabbix_mail_to`(権限 600) |
 | raspberrypi-desktop の ubuntu の sudo パスワード | humidai002 の `~/.ansible_become_raspberrypi-desktop`(権限 600) |
 | Zabbix DB ユーザーのパスワード | リポジトリには保存しない(playbook 実行時に入力) |
 

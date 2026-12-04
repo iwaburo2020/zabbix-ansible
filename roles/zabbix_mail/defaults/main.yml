@@ -1,0 +1,67 @@
+---
+# Zabbix API の接続先(inventory の zabbix_server = raspberrypi-zabbix)
+# API トークンはリポジトリに含めず、humidai002 の ~/.zabbix_api_token(権限 600)から読み込む
+zabbix_mail_api_url: "http://{{ hostvars['raspberrypi-zabbix'].ansible_host }}/zabbix/api_jsonrpc.php"
+zabbix_mail_api_token: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') + '/.zabbix_api_token') }}"
+
+# 送信元(Google アカウント)と送信先。リポジトリには含めず、humidai002 のファイル(権限 600)から読み込む
+zabbix_mail_from: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') + '/.zabbix_mail_from') }}"          # 送信元の Gmail アドレス
+zabbix_mail_password: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') + '/.zabbix_mail_password') }}"  # 送信元のアプリパスワード(16文字)
+zabbix_mail_to: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') + '/.zabbix_mail_to') }}"              # 送信先のアドレス
+
+# true のとき、ほかの内容が同じでもアプリパスワードを登録し直す(Zabbix API からはパスワードを読み出して比べられないため)
+zabbix_mail_update_password: false
+
+# ① メディアタイプ(標準の「Email」「Gmail」は変更せず、別に作る)
+#   SMTP の値は Zabbix 7.0 の初期データの「Gmail」と同じ(smtp.gmail.com、587、STARTTLS、ユーザー名とパスワードで認証)
+zabbix_mail_mediatype_name: Mail-Gmail
+zabbix_mail_mediatype:
+  type: "0"                  # 0 = Email
+  provider: "1"              # 1 = Gmail
+  status: "0"                # 0 = 有効
+  smtp_server: smtp.gmail.com
+  smtp_port: "587"
+  smtp_helo: "{{ zabbix_mail_from.split('@') | last }}"
+  smtp_email: "{{ zabbix_mail_from }}"
+  smtp_security: "1"         # 1 = STARTTLS
+  smtp_verify_peer: "0"
+  smtp_verify_host: "0"
+  smtp_authentication: "1"   # 1 = ユーザー名とパスワード
+  username: "{{ zabbix_mail_from }}"
+  message_format: "0"        # 0 = プレーンテキスト
+
+# メールの件名と本文(eventsource 0 = トリガーの障害。recovery 0 = 障害の発生、1 = 解決)
+zabbix_mail_message_templates:
+  - eventsource: "0"
+    recovery: "0"
+    subject: "[Zabbix] 障害: {HOST.NAME} {EVENT.NAME}"
+    message: |-
+      発生日時: {EVENT.DATE} {EVENT.TIME}
+      ホスト: {HOST.NAME}
+      障害: {EVENT.NAME}
+      重要度: {EVENT.SEVERITY}
+      値: {EVENT.OPDATA}
+      イベントID: {EVENT.ID}
+  - eventsource: "0"
+    recovery: "1"
+    subject: "[Zabbix] 解決: {HOST.NAME} {EVENT.NAME}"
+    message: |-
+      解決日時: {EVENT.RECOVERY.DATE} {EVENT.RECOVERY.TIME}
+      発生日時: {EVENT.DATE} {EVENT.TIME}
+      継続時間: {EVENT.DURATION}
+      ホスト: {HOST.NAME}
+      障害: {EVENT.NAME}
+      重要度: {EVENT.SEVERITY}
+      イベントID: {EVENT.ID}
+
+# ② 送信先(このユーザーのメディアとして登録する。このユーザーのほかのメディアは変更しない)
+zabbix_mail_user: Admin
+zabbix_mail_media_severity: "56"            # 軽度の障害(8)+重度の障害(16)+致命的な障害(32)
+zabbix_mail_media_period: "1-7,00:00-24:00" # 毎日、終日
+
+# ③ アクション(標準の「Report problems to Zabbix administrators」は無効のまま変更せず、別に作る)
+zabbix_mail_action_name: メール通知(軽度の障害以上)
+zabbix_mail_action_min_severity: "3"        # 3 = 軽度の障害。これ以上の重要度の障害を送る
+zabbix_mail_action_esc_period: 1h           # 既定の実行ステップの間隔(送信は1回だけなので使われない。API の必須項目)
+zabbix_mail_action_pause_suppressed: "1"    # 1 = メンテナンス期間中の障害は送信を待つ
+zabbix_mail_action_notify_if_canceled: "1"

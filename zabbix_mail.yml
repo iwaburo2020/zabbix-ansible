@@ -1,0 +1,16 @@
+---
+# Zabbix のメール通知を登録(Zabbix API を ansible.builtin.uri で直接呼ぶ)。定義は roles/zabbix_mail/defaults/main.yml
+#   ① メディアタイプ(Gmail の SMTP) ② 送信先(ユーザー Admin のメディア) ③ アクション(軽度の障害以上をメールで送る)
+# 送信元のアドレス・アプリパスワード・送信先のアドレスはリポジトリに含めず、humidai002 の次のファイル(権限 600)から読み込む
+#   ~/.zabbix_mail_from、~/.zabbix_mail_password、~/.zabbix_mail_to
+# 内容が同じ場合は更新しない(changed=0)。アプリパスワードだけを変えたときは次のように実行する
+#   ansible-playbook zabbix_mail.yml -e zabbix_mail_update_password=true
+# 前提: zabbix_server.yml を実行済み
+# 実行: ansible-playbook zabbix_mail.yml
+- name: zabbix_mail
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  roles:
+    - zabbix_mail

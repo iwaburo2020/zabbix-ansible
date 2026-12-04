@@ -59,7 +59,8 @@ Zabbix の設定・監視定義を変更するときは、必ず次の手順で�
 | 7 | zabbix_templates.yml | zabbix_groups.yml 実行済み(テンプレートグループ Templates/Custom) |
 | 8 | zabbix_hosts.yml | zabbix_groups.yml、zabbix_templates.yml 実行済み |
 | 9 | zabbix_maintenance.yml | zabbix_hosts.yml 実行済み |
-| 10 | zabbix_dashboard.yml | zabbix_hosts.yml 実行済み |
+| 10 | zabbix_dashboard.yml | zabbix_templates.yml、zabbix_hosts.yml 実行済み |
+| 11 | zabbix_mail.yml | humidai002 に ~/.zabbix_mail_from、~/.zabbix_mail_password、~/.zabbix_mail_to を作成済み |
 
 ## 4. 定義を書くときの注意
 

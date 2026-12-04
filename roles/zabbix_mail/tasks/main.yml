@@ -1,0 +1,224 @@
+---
+# ① メディアタイプ → ② 送信先(ユーザーのメディア) → ③ アクション の順に、無ければ作り、内容が違えば更新する
+# アプリパスワード・送信先のアドレスを送るタスクは no_log にし、失敗したときは次のタスクで API のエラー内容だけを表示する
+
+# ---------- ① メディアタイプ ----------
+- name: メディアタイプ取得
+  ansible.builtin.uri:
+    url: "{{ zabbix_mail_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_mail_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: mediatype.get
+      params:
+        output: "{{ ['mediatypeid', 'name'] + (zabbix_mail_mediatype.keys() | list) }}"
+        selectMessageTemplates: [eventsource, recovery, subject, message]
+        filter:
+          name: "{{ zabbix_mail_mediatype_name }}"
+      id: 1
+  register: zabbix_mail_mt_get
+  failed_when: zabbix_mail_mt_get.json is not defined or zabbix_mail_mt_get.json.error is defined
+
+- name: メディアタイプ比較
+  ansible.builtin.set_fact:
+    zabbix_mail_mt_exists: "{{ zabbix_mail_mt_cur | length > 0 }}"
+    zabbix_mail_mt_same: >-
+      {{ zabbix_mail_mt_cur | length > 0
+         and (zabbix_mail_mt_cur[0] | dict2items | selectattr('key', 'in', zabbix_mail_mediatype.keys() | list) | items2dict) == zabbix_mail_mediatype
+         and (zabbix_mail_mt_cur[0].message_templates | sort(attribute='recovery')) == (zabbix_mail_message_templates | sort(attribute='recovery')) }}
+  vars:
+    zabbix_mail_mt_cur: "{{ zabbix_mail_mt_get.json.result }}"
+
+- name: メディアタイプ登録
+  ansible.builtin.uri:
+    url: "{{ zabbix_mail_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_mail_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "{{ 'mediatype.update' if zabbix_mail_mt_exists else 'mediatype.create' }}"
+      params: >-
+        {{ zabbix_mail_mediatype
+           | combine({'passwd': zabbix_mail_password, 'message_templates': zabbix_mail_message_templates})
+           | combine({'mediatypeid': zabbix_mail_mt_get.json.result[0].mediatypeid} if zabbix_mail_mt_exists else {'name': zabbix_mail_mediatype_name}) }}
+      id: 1
+  register: zabbix_mail_mt_set
+  when: not zabbix_mail_mt_same or (zabbix_mail_update_password | bool)
+  changed_when: true
+  failed_when: false
+  no_log: true
+
+- name: メディアタイプ登録の結果
+  ansible.builtin.fail:
+    msg: "メディアタイプの登録に失敗: {{ zabbix_mail_mt_set.json.error | default('HTTP status ' ~ (zabbix_mail_mt_set.status | default('不明'))) }}"
+  when:
+    - zabbix_mail_mt_set is not skipped
+    - zabbix_mail_mt_set.json is not defined or zabbix_mail_mt_set.json.error is defined
+
+- name: メディアタイプの ID
+  ansible.builtin.set_fact:
+    zabbix_mail_mtid: "{{ (zabbix_mail_mt_get.json.result[0].mediatypeid if zabbix_mail_mt_exists else zabbix_mail_mt_set.json.result.mediatypeids[0]) | string }}"
+
+# ---------- ② 送信先(ユーザーのメディア) ----------
+- name: ユーザー取得
+  ansible.builtin.uri:
+    url: "{{ zabbix_mail_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_mail_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: user.get
+      params:
+        output: [userid, username]
+        selectMedias: [mediaid, mediatypeid, sendto, active, severity, period]
+        filter:
+          username: "{{ zabbix_mail_user }}"
+      id: 1
+  register: zabbix_mail_user_get
+  failed_when: >-
+    zabbix_mail_user_get.json is not defined
+    or zabbix_mail_user_get.json.error is defined
+    or zabbix_mail_user_get.json.result | length != 1
+
+- name: 送信先比較
+  ansible.builtin.set_fact:
+    zabbix_mail_userid: "{{ zabbix_mail_user_get.json.result[0].userid | string }}"
+    zabbix_mail_medias_other: "{{ zabbix_mail_medias_cur | rejectattr('mediatypeid', 'equalto', zabbix_mail_mtid) | list }}"
+    zabbix_mail_media_new: "{{ zabbix_mail_media_want | combine({'mediaid': zabbix_mail_medias_mine[0].mediaid} if zabbix_mail_medias_mine | length > 0 else {}) }}"
+    zabbix_mail_media_same: >-
+      {{ zabbix_mail_medias_mine | length == 1
+         and (zabbix_mail_medias_mine[0] | dict2items | rejectattr('key', 'equalto', 'mediaid') | items2dict
+              | combine({'sendto': [zabbix_mail_medias_mine[0].sendto] | flatten})) == zabbix_mail_media_want }}
+  vars:
+    zabbix_mail_medias_cur: "{{ zabbix_mail_user_get.json.result[0].medias }}"
+    zabbix_mail_medias_mine: "{{ zabbix_mail_medias_cur | selectattr('mediatypeid', 'equalto', zabbix_mail_mtid) | list }}"
+    zabbix_mail_media_want:
+      mediatypeid: "{{ zabbix_mail_mtid }}"
+      sendto: ["{{ zabbix_mail_to }}"]
+      active: "0"
+      severity: "{{ zabbix_mail_media_severity }}"
+      period: "{{ zabbix_mail_media_period }}"
+
+- name: 送信先登録
+  ansible.builtin.uri:
+    url: "{{ zabbix_mail_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_mail_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: user.update
+      params:
+        userid: "{{ zabbix_mail_userid }}"
+        medias: "{{ zabbix_mail_medias_other + [zabbix_mail_media_new] }}"
+      id: 1
+  register: zabbix_mail_user_set
+  when: not zabbix_mail_media_same
+  changed_when: true
+  failed_when: false
+  no_log: true
+
+- name: 送信先登録の結果
+  ansible.builtin.fail:
+    msg: "送信先の登録に失敗: {{ zabbix_mail_user_set.json.error | default('HTTP status ' ~ (zabbix_mail_user_set.status | default('不明'))) }}"
+  when:
+    - zabbix_mail_user_set is not skipped
+    - zabbix_mail_user_set.json is not defined or zabbix_mail_user_set.json.error is defined
+
+# ---------- ③ アクション ----------
+- name: アクション取得
+  ansible.builtin.uri:
+    url: "{{ zabbix_mail_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_mail_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: action.get
+      params:
+        output: extend
+        selectFilter: extend
+        selectOperations: extend
+        selectRecoveryOperations: extend
+        selectUpdateOperations: extend
+        filter:
+          name: "{{ zabbix_mail_action_name }}"
+      id: 1
+  register: zabbix_mail_act_get
+  failed_when: zabbix_mail_act_get.json is not defined or zabbix_mail_act_get.json.error is defined
+
+- name: アクション比較
+  ansible.builtin.set_fact:
+    zabbix_mail_act_want: "{{ zabbix_mail_act_def }}"
+    zabbix_mail_act_exists: "{{ zabbix_mail_act_cur | length > 0 }}"
+    zabbix_mail_act_same: >-
+      {{ zabbix_mail_act_cur | length > 0
+         and (lookup('ansible.builtin.template', 'action_sig.yml.j2', template_vars={'a': zabbix_mail_act_cur[0]}) | from_yaml)
+             == (lookup('ansible.builtin.template', 'action_sig.yml.j2', template_vars={'a': zabbix_mail_act_def}) | from_yaml) }}
+  vars:
+    zabbix_mail_act_cur: "{{ zabbix_mail_act_get.json.result }}"
+    zabbix_mail_act_def:
+      name: "{{ zabbix_mail_action_name }}"
+      eventsource: "0"
+      status: "0"
+      esc_period: "{{ zabbix_mail_action_esc_period }}"
+      pause_suppressed: "{{ zabbix_mail_action_pause_suppressed }}"
+      notify_if_canceled: "{{ zabbix_mail_action_notify_if_canceled }}"
+      filter:
+        evaltype: "0"
+        conditions:
+          - conditiontype: "4"    # 4 = トリガーの重要度
+            operator: "5"         # 5 = 以上
+            value: "{{ zabbix_mail_action_min_severity }}"
+      operations:
+        - operationtype: "0"      # 0 = メッセージを送る
+          esc_period: "0"
+          esc_step_from: "1"
+          esc_step_to: "1"
+          opmessage:
+            default_msg: "1"      # 1 = メディアタイプの件名と本文を使う
+            mediatypeid: "{{ zabbix_mail_mtid }}"
+          opmessage_usr:
+            - userid: "{{ zabbix_mail_userid }}"
+      recovery_operations:
+        - operationtype: "0"
+          opmessage:
+            default_msg: "1"
+            mediatypeid: "{{ zabbix_mail_mtid }}"
+          opmessage_usr:
+            - userid: "{{ zabbix_mail_userid }}"
+
+- name: アクション登録
+  ansible.builtin.uri:
+    url: "{{ zabbix_mail_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_mail_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "{{ 'action.update' if zabbix_mail_act_exists else 'action.create' }}"
+      params: >-
+        {{ (zabbix_mail_act_want | dict2items | rejectattr('key', 'equalto', 'eventsource') | items2dict
+            | combine({'actionid': zabbix_mail_act_get.json.result[0].actionid, 'update_operations': []}))
+           if zabbix_mail_act_exists else zabbix_mail_act_want }}
+      id: 1
+  register: zabbix_mail_act_set
+  when: not zabbix_mail_act_same
+  changed_when: true
+  failed_when: zabbix_mail_act_set.json is not defined or zabbix_mail_act_set.json.error is defined

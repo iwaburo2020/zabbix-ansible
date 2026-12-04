@@ -10,7 +10,7 @@
 | ログ・メッセージ | Base-Linux、Base-Windows(本書 2章) |
 | メンテナンス期間 | gps001b-reboot、定期再起動の時間帯 10件(本書 3章) |
 | ネットワーク機器(SNMP) | NVR510、NVR500、WLX212。CPU・メモリ使用率は Net-Yamaha-RT(NVR510・NVR500)、インターフェースは Net-Yamaha-IF(3台。本書 7.2 の 2026-11-28・11-29 の行) |
-| 通知 | 通知手段は使わない。ダッシュボードで確認する(本書 4章・5章) |
+| 通知 | 軽度の障害以上をメールで送る(本書 4章)。警告以下はダッシュボードで確認する(本書 5章) |
 
 ## 2. ログ監視
 
@@ -90,8 +90,24 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 
 ## 4. 通知
 
-- メール等の通知手段は使わない
-- 障害はダッシュボード(Global view)で確認する
+- 2026-10-18 の決定「メール等の通知手段は使わず、ダッシュボードで確認する」を、2026-12-04 に利用者が変更した。軽度の障害以上をメールで送り、警告以下は今までどおりダッシュボード(Global view)で確認する
+- 定義: zabbix_mail.yml(ロール zabbix_mail)。humidai002(localhost)から ansible.builtin.uri で Zabbix API を直接呼ぶ。内容が同じ場合は更新しない(changed=0)
+
+| 項目 | 内容 |
+|---|---|
+| 送信元 | 利用者が普段使っている Google アカウント(2段階認証が有効。アプリパスワード「Zabbix」を発行)。送信専用のアカウントを作る予定だったが、作ったアカウントに Google の確認コードの SMS が届かずログインできなくなったため、2026-12-05 に切り替えた。アドレスとアプリパスワードはリポジトリに含めず、humidai002 の ~/.zabbix_mail_from、~/.zabbix_mail_password(権限 600)から読み込む |
+| メディアタイプ | Mail-Gmail(新規。標準の「Email」「Gmail」は変更しない)。smtp.gmail.com、ポート 587、STARTTLS、ユーザー名とパスワードで認証、プレーンテキスト。SMTP の値は Zabbix 7.0 の初期データの「Gmail」と同じ |
+| 送信の経路 | Zabbix server(raspberrypi-zabbix)から smtp.gmail.com へ直接接続する(Zabbix の Email にはプロキシの設定が無い)。2026-12-04 に TCP 587 へ接続できることを確認済みで、NVR510 のフィルタは変更していない |
+| 送信先 | ユーザー Admin のメディア(アドレスは humidai002 の ~/.zabbix_mail_to。権限 600)。重要度は軽度の障害・重度の障害・致命的な障害、時間帯は毎日終日 |
+| アクション | メール通知(軽度の障害以上)(新規。標準の「Report problems to Zabbix administrators」は無効のまま変更しない)。条件はトリガーの重要度が軽度の障害以上。障害の発生時に1回、解決時に1回送る(繰り返しは送らない) |
+| メンテナンス期間中 | 送信を待つ(Pause operations for suppressed problems)。期間が終わった時点で続いている障害は、そのとき送られる。期間中に解決した障害が送られないことは、マニュアルの記載だけでは未確認(登録後の最初の定期再起動で確認する) |
+| 件名・本文 | 件名は「[Zabbix] 障害: ホスト名 障害名」「[Zabbix] 解決: ホスト名 障害名」。本文は発生日時(解決日時・継続時間)、ホスト、障害、重要度、値、イベントID(roles/zabbix_mail/defaults/main.yml の zabbix_mail_message_templates) |
+
+- アプリパスワードは Zabbix API から読み出して比べられないため、アプリパスワードだけを変えたときは `ansible-playbook zabbix_mail.yml -e zabbix_mail_update_password=true` で登録し直す
+- Google アカウントのパスワードを変えると、アプリパスワードはすべて無効になる(Google のヘルプの記載)。その場合はアプリパスワードを作り直し、~/.zabbix_mail_password を書き換えて、上のコマンドで登録し直す
+- 送信先を変えるときは ~/.zabbix_mail_to を書き換えて zabbix_mail.yml を実行する
+- 送信元を別のアカウントに変えるときは、~/.zabbix_mail_from と ~/.zabbix_mail_password を書き換えて zabbix_mail.yml を実行する(送信元のアドレスが変わるので、アプリパスワードも一緒に登録し直される)
+- メールの送信結果は、Zabbix の画面の「レポート」→「アクションログ」で確認できる
 
 ## 5. ダッシュボード
 
