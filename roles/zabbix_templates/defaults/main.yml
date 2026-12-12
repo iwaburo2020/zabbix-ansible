@@ -184,15 +184,17 @@ zabbix_custom_templates:
   #   Rundeck がジョブの開始・成功・失敗のたびに、Zabbix の API(history.push)で1行の文字列を送る
   #   rundeck.job.event  : 開始・成功・失敗のすべてを記録する(障害にはしない。履歴として残す)
   #   rundeck.job.failed : 失敗だけを記録し、受け取るたびに障害(軽度の障害)にする。1日たつと自動で解決する
-  #   allowed_hosts は、API を受ける Zabbix の画面(raspberrypi-zabbix 自身)から Zabbix サーバーへの接続元
+  #   allowed_hosts には、次の両方が必要(Zabbix サーバーは両方を照合する。どちらかが無いと値を受け取らない)
+  #     Zabbix の画面から Zabbix サーバーへの接続元 : 127.0.0.1、192.168.200.3(raspberrypi-zabbix 自身)
+  #     API を呼び出す側の IP アドレス               : 192.168.200.4(raspberrypi-desktop。Rundeck)、192.168.200.26(humidai002。試験用)
   - name: Role-Rundeck
     traps:
       - name: Rundeck job event
         key: rundeck.job.event
-        allowed_hosts: "127.0.0.1,192.168.200.3"
+        allowed_hosts: "127.0.0.1,192.168.200.3,192.168.200.4,192.168.200.26"
       - name: Rundeck job failed
         key: rundeck.job.failed
-        allowed_hosts: "127.0.0.1,192.168.200.3"
+        allowed_hosts: "127.0.0.1,192.168.200.3,192.168.200.4,192.168.200.26"
         problem:
           name: Rundeck job failed
           priority: AVERAGE
