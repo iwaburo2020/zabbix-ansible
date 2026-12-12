@@ -140,8 +140,10 @@ zabbix_eventlog_exclude:
 #   snmp_if   : NW機器(SNMP)のインターフェースの自動検出(Net-Yamaha-IF の説明を参照)
 #   traps     : 外部から値を受け取る項目(Zabbix トラッパー、文字列)。Zabbix の API(history.push)で値を受け取る
 #               name=項目名、key=項目キー、allowed_hosts=値の送信を許可する接続元(API 経由のときは Zabbix の画面のサーバー)
-#               problem を書いた項目は、値を受け取るたびに障害にする(name=障害名、priority=深刻度、
-#               window=この期間に新しい値が無ければ自動で解決する。手動でのクローズもできる)
+#               problem を書いた項目は、値を受け取ると障害にする(name=障害名、priority=深刻度、
+#               window=この期間に新しい値が無ければ自動で解決する。手動でのクローズもできる)。
+#               障害は、ログ監視と同じく「解決するまで1件」。nodata() は 30 秒ごとに評価されるため、
+#               「評価のたびに障害を作る」設定(type: MULTIPLE)にすると 30 秒ごとに障害とメールが出る(2026-12-12 に発生)
 zabbix_custom_templates:
   - name: Base-Linux
     logs: [/var/log/syslog, /var/log/messages]
@@ -183,7 +185,7 @@ zabbix_custom_templates:
   # Rundeck のジョブの開始・成功・失敗の通知を受け取る(raspberrypi-desktop にリンクする)
   #   Rundeck がジョブの開始・成功・失敗のたびに、Zabbix の API(history.push)で1行の文字列を送る
   #   rundeck.job.event  : 開始・成功・失敗のすべてを記録する(障害にはしない。履歴として残す)
-  #   rundeck.job.failed : 失敗だけを記録し、受け取るたびに障害(軽度の障害)にする。1日たつと自動で解決する
+  #   rundeck.job.failed : 失敗だけを記録し、受け取ると障害(軽度の障害)にする。10分間、次の失敗が無ければ自動で解決する(ログ監視と同じ)
   #   allowed_hosts には、次の両方が必要(Zabbix サーバーは両方を照合する。どちらかが無いと値を受け取らない)
   #     Zabbix の画面から Zabbix サーバーへの接続元 : 127.0.0.1、192.168.200.3(raspberrypi-zabbix 自身)
   #     API を呼び出す側の IP アドレス               : 192.168.200.4(raspberrypi-desktop。Rundeck)、192.168.200.26(humidai002。試験用)
@@ -198,7 +200,7 @@ zabbix_custom_templates:
         problem:
           name: Rundeck job failed
           priority: AVERAGE
-          window: 1d
+          window: 10m
   # NW機器(SNMP)用。snmp_items: SNMP で取得する値(name=アイテム名、key=アイテムキー、oid=取得する OID)
   # ヤマハ RT ルーター(NVR510、NVR500)の CPU・メモリ使用率(ヤマハ プライベート MIB YAMAHA-RT-HARDWARE)
   - name: Net-Yamaha-RT

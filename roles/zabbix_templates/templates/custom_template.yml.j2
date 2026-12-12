@@ -106,7 +106,6 @@ zabbix_export:
               name: {{ r.problem.name | to_json }}
               opdata: '{ITEM.LASTVALUE1}'
               priority: {{ r.problem.priority }}
-              type: MULTIPLE
               manual_close: 'YES'
 {% endif %}
 {% endfor %}
