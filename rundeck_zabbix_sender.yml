@@ -1,0 +1,29 @@
+---
+# Rundeck のジョブの開始・成功・失敗を Zabbix に送るための準備(その1): 送信用のコマンドの導入
+#   raspberrypi-desktop(Rundeck が動くサーバー)に、Zabbix 公式のパッケージ zabbix-sender を導入する。
+#   zabbix_sender は、Zabbix サーバー(192.168.200.3 の 10051 番)へ値を1件送るコマンドで、常駐はしない。
+#   受け取る側は、独自テンプレート Role-Rundeck の項目 rundeck.job.event・rundeck.job.failed(Zabbix トラッパー)。
+#   API のトークンは使わない(受け取る側の「許可されたホスト」で、送信元 192.168.200.4 を許可している)。
+#   パッケージは、エージェント(zabbix-agent2)と同じ Zabbix 公式リポジトリ(導入済み)から入る。
+#   既存の設定ファイルと Rundeck は変更しない
+#   実行: ansible-playbook rundeck_zabbix_sender.yml
+#   戻す: ansible raspberrypi-desktop -m ansible.builtin.apt -a "name=zabbix-sender state=absent"
+- name: rundeck_zabbix_sender
+  hosts: raspberrypi-desktop
+  gather_facts: false
+  tasks:
+    - name: zabbix-sender 導入
+      ansible.builtin.apt:
+        name: zabbix-sender
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: 導入した版を取得
+      ansible.builtin.command: dpkg-query -W -f '${Package} ${Version} ${Status}\n' zabbix-sender zabbix-agent2
+      register: zs_ver
+      changed_when: false
+
+    - name: 導入した版を表示
+      ansible.builtin.debug:
+        msg: "{{ zs_ver.stdout_lines }}"
