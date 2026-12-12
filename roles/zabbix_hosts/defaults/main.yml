@@ -35,7 +35,7 @@ zabbix_host_defs:
   raspberrypi-desktop:
     os: Ubuntu
     groups: [Role/DB]
-    templates: [Time-timesyncd, Role-DB]
+    templates: [Time-timesyncd, Role-DB, Role-Rundeck]
   nas001b:
     os: RaspberryPiOS
     groups: [Role/NAS]

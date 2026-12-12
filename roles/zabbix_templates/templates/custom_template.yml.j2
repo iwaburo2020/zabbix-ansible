@@ -88,6 +88,28 @@ zabbix_export:
               name: {{ ('UDP port ' ~ p ~ ' is not listening') | to_json }}
               priority: AVERAGE
 {% endfor %}
+{# 外部から値を受け取る項目(Zabbix トラッパー)。値は Zabbix の API(history.push)で受け取り、エージェントへの問い合わせはしない #}
+{% for r in item.traps | default([]) %}
+        - uuid: {{ uuid4(t ~ '/' ~ r.key) }}
+          name: {{ r.name | to_json }}
+          type: TRAP
+          key: {{ r.key | to_json }}
+          delay: '0'
+          history: {{ r.history | default('90d') | to_json }}
+          value_type: TEXT
+          trends: '0'
+          allowed_hosts: {{ r.allowed_hosts | to_json }}
+{% if r.problem is defined %}
+          triggers:
+            - uuid: {{ uuid4(t ~ '/' ~ r.key ~ '/trigger') }}
+              expression: {{ ('nodata(/' ~ t ~ '/' ~ r.key ~ ',' ~ r.problem.window ~ ')=0') | to_json }}
+              name: {{ r.problem.name | to_json }}
+              opdata: '{ITEM.LASTVALUE1}'
+              priority: {{ r.problem.priority }}
+              type: MULTIPLE
+              manual_close: 'YES'
+{% endif %}
+{% endfor %}
 {% for s in item.snmp_items | default([]) %}
         - uuid: {{ uuid4(t ~ '/' ~ s.key) }}
           name: {{ s.name | to_json }}
