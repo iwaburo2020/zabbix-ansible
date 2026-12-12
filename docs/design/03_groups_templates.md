@@ -33,6 +33,7 @@
 - ユニット(Passive): systemd ユニットの ActiveState が active 以外で障害
   - ユニットごとに、数値の項目「Service <ユニット名> running」(キー unit.running[…]、active なら 1、それ以外は 0)も作る。ActiveState の値から作る項目(エージェントへの問い合わせは増えない)で、ダッシュボードの表の色付けに使う。Time-chrony の項目名は「Service chrony running」
 - UDP 待受(Passive): 指定ポートの待受が無ければ障害
+- 受信(トラッパー): 外部から送られた値を受け取る(Zabbix トラッパー)。エージェントへの問い合わせはしない
 
 | テンプレート | 監視方式 | 監視対象 | テンプレートマクロ |
 |---|---|---|---|
@@ -53,6 +54,7 @@
 | Role-Proxy-Linux | ユニット(Passive) | squid.service | - |
 | Role-WAP | ユニット(Passive) | hostapd.service | - |
 | Role-Log | ユニット(Passive) | rsyslog.service | - |
+| Role-Rundeck | 受信(トラッパー) | Rundeck のジョブの開始・成功・失敗(rundeck.job.event)、失敗だけ(rundeck.job.failed。受け取ると軽度の障害)。06_rundeck.md 11章 | - |
 | Net-Yamaha-RT | SNMP | CPU 使用率(yrhCpuUtil1min、1.3.6.1.4.1.1182.2.1.6.0)、メモリ使用率(yrhMemoryUtil、1.3.6.1.4.1.1182.2.1.4.0) | - |
 
 - Net-Yamaha-RT はヤマハ プライベート MIB(YAMAHA-RT-HARDWARE)を使用。対象は NVR510・NVR500

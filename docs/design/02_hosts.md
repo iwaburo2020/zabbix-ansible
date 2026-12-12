@@ -27,7 +27,7 @@
 | Zabbix 登録名 | インターフェース | 用途 | OS | 役割別グループ | テンプレート(時刻同期・役割別) | ホストマクロ |
 |---|---|---|---|---|---|---|
 | Zabbix server(raspberrypi-zabbix) | 127.0.0.1:10050 | Zabbix サーバー | Raspberry Pi OS | Zabbix servers、Role/Zabbix | Zabbix server health、Time-chrony、Role-Zabbix | - |
-| raspberrypi-desktop | 192.168.200.4:10050 | Zabbix DB | Ubuntu | Role/DB | Time-timesyncd、Role-DB | - |
+| raspberrypi-desktop | 192.168.200.4:10050 | Zabbix DB | Ubuntu | Role/DB | Time-timesyncd、Role-DB、Role-Rundeck | - |
 | nas001b | 192.168.200.7:10050 | NAS/NFS サーバー | Raspberry Pi OS | Role/NAS | Time-timesyncd、Role-NAS | - |
 | ntp001 | 192.168.200.9:10050 | NTP サーバー#1 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | - |
 | logbackup001 | 192.168.200.10:10050 | システムログ収集サーバー | AlmaLinux | Role/Log | Time-chrony、Role-Log | {$TIME.CHRONY.UNIT}=chronyd.service |

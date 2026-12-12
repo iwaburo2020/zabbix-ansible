@@ -102,6 +102,9 @@
 | `rundeck_desktop_cron_monthly.yml` | raspberrypi-desktop の定期処理を月末日だけの実行に変更する(5.1) |
 | `rundeck_nas_cron_reboot_time.yml` | nas001b のフラグ作成・再起動を 0:28・0:29 に変更する(9章) |
 | `rundeck_proxy_cron_nfs_time.yml` | proxy001b の `chk_umnt.sh`・`chk_mnt.sh` を 0:20・0:40 に変更する(9章) |
+| `rundeck_zabbix_sender.yml` | raspberrypi-desktop に `zabbix-sender` を導入する(11章) |
+| `rundeck_zabbix_notify_plugin.yml` | 通知プラグイン `ZabbixSenderNotification` を配置して Rundeck を再起動する(11章) |
+| `rundeck_zabbix_notify_test.yml` | 通知プラグインの動作試験(試験用のジョブを登録・実行して削除する。11章) |
 | `rundeck_cron_misc_off.yml` | root の crontab の `roothints.sh`(dns001b、dns002b)、`system_restart.sh`(gps001b)、`chk_umnt.sh`・`chk_mnt.sh`(proxy001b)、`chronyc makestep`(logbackup001)の行をコメントにする |
 
 ### 7.3 ノード(17台)
@@ -331,3 +334,74 @@ nas001b が再起動で止まっている約2分の間、`/` を nas001 に置�
 - 構成・アーカイブの単位・保管先フォルダの規則・スクリプト・NAS の保管期間60か月は、生成AIの案で設定を進めたもの。利用者は「承認」していないが、2026-11-23 にこのまま進めることを了承した
 - 利用者の進め方は、スクリプトの作成と動作確認をしてから自動化すること。動作確認は 2026-11-22〜23 の手動実行で行った
 - ジョブの実行日時(毎月1日 8:00)は生成AIの案。毎月1日の再起動・バックアップのジョブ(0:27〜7:00 起動)と、前日の月末日 23:59 の logbackup001 の再起動の後になる
+
+## 11. ジョブの開始・成功・失敗の Zabbix への通知(2026-12-12)
+
+### 11.1 経緯
+
+- 利用者の要望:Rundeck で実行したジョブの実行・終了などを Zabbix に通知したい(2026-12-12)
+- 方式・項目・障害の条件・設定値は、生成AIが設計したもの。利用者が承認した事項ではない
+
+### 11.2 構成
+
+| 場所 | 内容 |
+|---|---|
+| Rundeck のジョブ(60個) | 開始(onstart)・成功(onsuccess)・失敗(onfailure)のときに、通知プラグイン `ZabbixSenderNotification` を呼ぶ。定義は `vars/rundeck_jobs.yml` の `rundeck_job_notification` の1か所で、`rundeck_jobs.yml` が登録のときに全ジョブへ付ける(ジョブごとには書かない) |
+| 通知プラグイン | raspberrypi-desktop の `/var/lib/rundeck/libext/ZabbixSenderNotification.groovy`(リポジトリの `files/ZabbixSenderNotification.groovy`。Rundeck 公式の Groovy 製プラグインの形式)。`/usr/bin/zabbix_sender` を呼んで値を送る |
+| 送信コマンド | raspberrypi-desktop の `zabbix-sender` 7.0.32(エージェントと同じ Zabbix 公式リポジトリ)。送り先は Zabbix サーバー 192.168.200.3 の 10051 番。API のトークンは使わない |
+| Zabbix 側 | 独自テンプレート Role-Rundeck を raspberrypi-desktop にリンク(03_groups_templates.md)。項目は Zabbix トラッパー、文字列、履歴 90日 |
+
+| 項目名(キー) | 受け取る内容 | 障害 |
+|---|---|---|
+| Rundeck job event(`rundeck.job.event`) | 開始・成功・失敗のすべて | しない |
+| Rundeck job failed(`rundeck.job.failed`) | 失敗だけ | 「Rundeck job failed」(軽度の障害)。10分間、次の失敗が無ければ自動で解決する(ログ監視と同じ)。手動でのクローズもできる |
+
+- 送る値(1行):`event=<start|success|failure> job=<グループ/ジョブ名> id=<実行番号> status=<状態> failed_nodes=<失敗したノード>`(start には failed_nodes を付けない)
+- 失敗は軽度の障害なので、04_monitoring.md 4章のメール通知(障害の発生時と解決時)の対象になる
+- 項目の「許可されたホスト」は `127.0.0.1,192.168.200.3,192.168.200.4,192.168.200.26`。zabbix_sender で送るときは接続元の 192.168.200.4(raspberrypi-desktop)が必要。192.168.200.26(humidai002)と 127.0.0.1・192.168.200.3 は、Zabbix の API(history.push)で試験の値を送るためのもの(API を呼び出す側と、Zabbix の画面のサーバーの両方が照合される。Zabbix 7.0 のソースで確認)
+- 画面での確認:「監視データ」→「最新データ」でホスト raspberrypi-desktop を選び、各項目の「ヒストリ」
+
+### 11.3 運用
+
+- ジョブを追加・変更するときは、今までどおり `vars/rundeck_jobs.yml` に書いて `rundeck_jobs.yml` を実行する。通知は自動で付く
+- 通知の送信に失敗しても、ジョブの結果は変わらない(Rundeck 6.3.0 のソースで確認)。失敗は raspberrypi-desktop の `/var/log/rundeck/service.log` に記録される
+- プラグインのファイルを変えたときは `rundeck_zabbix_notify_plugin.yml` を実行する。Rundeck の再起動が入るため、毎時 05〜50 分で、実行中のジョブが無いときだけ進む(満たさないときは何も変更せずに止まる)。再起動後に Rundeck がプラグインを認識しなかった場合は、ファイルを削除して再起動し、元の状態に戻す
+- 動作を確かめるときは `rundeck_zabbix_notify_test.yml` を実行する。ntp004 で `hostname`(成功)と `/bin/false`(失敗)を実行する試験用のジョブを登録・実行して削除する。失敗の障害が1件出て、メールが送られる
+- 通知の `configuration` の `target: zabbix` は、プラグインが使わない値。設定が空だと Rundeck が通知を処理できないため、1つ入れている(Rundeck 6.3.0 のソースで確認)
+- 試験用のジョブの対象を ntp004 にしているのは、ノードの指定が無いジョブは Rundeck サーバー自身のノードで実行され、プロジェクト infra にはそのノードを登録していないため
+
+### 11.4 実施内容(2026-12-12、利用者が humidai002 で実施)
+
+| 時刻 | 内容 | コミット |
+|---|---|---|
+| 10:53〜11:25 | Role-Rundeck を登録して raspberrypi-desktop にリンク。「許可されたホスト」に API を呼び出す側を追加 | ea0c2df、257285e |
+| 11:32 | raspberrypi-desktop に `zabbix-sender` を導入し、手動で1件送信して Zabbix で受け取りを確認 | f0ae0cd |
+| 11:44 | 通知プラグインを配置し、`rundeckd` を再起動(11:44:48 起動)。Rundeck がプラグインを認識 | aa039b4 |
+| 11:52 | 試験用のジョブで、開始・成功・失敗の値が Zabbix に届くことを確認 | fdb8a39 |
+| 12:02 | 障害の条件を「解決するまで1件」に修正(11.5) | bddcd31 |
+| 12:10 ごろ | 60個のジョブに通知を付けて登録(成功 60、失敗 0)。スケジュール・対象ノード・コマンドは変更なし | 39958e9 |
+
+確認結果:
+
+| 確認した内容 | 結果 |
+|---|---|
+| 試験用のジョブ(12:12) | 開始2件、成功1件、失敗1件を記録。障害は 12:12:54 に1件発生し、12:23:22 に自動で解決 |
+| `gps/system-restart-hourly-59`(12:59、13:59) | 開始と成功を記録 |
+| `package/update-2sat-1300`(13:00) | 13:00:00 に開始、13:04:16 に成功を記録 |
+| `package/update-2sat-1400`(14:00) | 14:00:01 に開始を記録(読み取り時は実行中) |
+| Rundeck のログ | 通知の失敗の記録なし |
+| メールの送信(Zabbix の送信記録) | 試験の障害(12:12:55)で1通、その解決(12:23:22)で1通。どちらも送信済みで、失敗・再送なし |
+
+- メールの送信結果は、Zabbix の画面の「レポート」→「アクションログ」、または Zabbix の API(alert.get)で確認できる。確認できるのは、Zabbix が Gmail のサーバーへ送信できたかどうかまで
+
+### 11.5 生成AIの誤りと修正
+
+- 「許可されたホスト」の不足:最初は Zabbix の画面のサーバーの IP アドレスだけを入れたため、humidai002 から API(history.push)で送った試験の値が拒否された。API を呼び出す側の IP アドレスも必要だった(257285e で修正)
+- 送り方の変更:最初は Rundeck の HTTP 通知プラグインで Zabbix の API へ送る案を示したが、API のトークンを全ジョブの定義(公開リポジトリ)に平文で書く必要があったため、zabbix_sender に変更した。HTTP 通知プラグインは Rundeck 6.3.0 に同梱されていない
+- 障害が 30 秒ごとに作られた:障害の条件に `nodata()` を使い、あわせて「評価のたびに障害を作る」設定(type: MULTIPLE)を付けたため、11:52:09 から 12:01:52 まで 30 秒ごとに障害が作られ(発生時刻からの計算で 21件)、障害のメール 21通と、解決のメール 21通が送られた(Zabbix の送信記録で確認。すべて送信済み)。12:02 に「解決するまで1件」に直し、自動で解決するまでの時間を1日から10分に変えた(bddcd31)。作られた障害は 12:02:22 にすべて解決した。`nodata()` は 30 秒ごとに評価されるため、type: MULTIPLE と組み合わせない
+
+### 11.6 制約と未確認事項
+
+- raspberrypi-zabbix を再起動するジョブ(`flag-reboot-sun-0158`、`flag-reboot-1st-0158`)は、ジョブが終わる時点で Zabbix サーバーが再起動中のため、成功の通知が届かないことがある(開始の通知は届く)。実際の動きは未確認
+- Rundeck が止まっている間(raspberrypi-desktop の月末日 21:59 の再起動など)は、ジョブが起動しないため通知も無い。起動しなかったことは Zabbix では検知しない
+- 対象ノードを再起動するジョブ(`flag-reboot-*`、`reboot-*`)の成功・失敗の通知の実際の内容は未確認(最初の実行は 2026-12-12 23:15 以降)
