@@ -54,7 +54,7 @@
 | Role-Proxy-Linux | ユニット(Passive) | squid.service | - |
 | Role-WAP | ユニット(Passive) | hostapd.service | - |
 | Role-Log | ユニット(Passive) | rsyslog.service | - |
-| Role-Rundeck | 受信(トラッパー) | Rundeck のジョブの開始・成功・失敗(rundeck.job.event)、失敗だけ(rundeck.job.failed。受け取ると軽度の障害)。06_rundeck.md 11章 | - |
+| Role-Rundeck | 受信(トラッパー) | Rundeck のジョブの開始・成功・失敗(rundeck.job.event。実行中のジョブを「情報」、失敗したジョブを「軽度の障害」にする)、失敗だけ(rundeck.job.failed。履歴だけ)。06_rundeck.md 11章 | - |
 | Net-Yamaha-RT | SNMP | CPU 使用率(yrhCpuUtil1min、1.3.6.1.4.1.1182.2.1.6.0)、メモリ使用率(yrhMemoryUtil、1.3.6.1.4.1.1182.2.1.4.0) | - |
 
 - Net-Yamaha-RT はヤマハ プライベート MIB(YAMAHA-RT-HARDWARE)を使用。対象は NVR510・NVR500

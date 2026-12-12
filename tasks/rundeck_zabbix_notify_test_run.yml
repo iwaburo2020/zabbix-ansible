@@ -1,0 +1,49 @@
+---
+# rundeck_zabbix_notify_test.yml から呼ばれる。試験用のジョブを1回実行し、終わるのを待って、結果を判定する
+#   rd_run_item.result : ジョブのオプション result に渡す値(ng なら失敗、ok なら成功)
+#   rd_run_item.expect : 想定する実行結果(failed または succeeded)
+- name: "試験用のジョブを実行(result={{ rd_run_item.result }})"
+  ansible.builtin.uri:
+    url: "{{ rundeck_api_url }}/job/{{ rundeck_test_job_uuid }}/run"
+    method: POST
+    use_proxy: false
+    headers:
+      X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
+      Accept: application/json
+    body_format: json
+    body:
+      options:
+        result: "{{ rd_run_item.result }}"
+    status_code: 200
+    return_content: true
+  register: rd_run
+  no_log: true
+
+- name: "実行の完了待ち(result={{ rd_run_item.result }})"
+  ansible.builtin.uri:
+    url: "{{ rundeck_api_url }}/execution/{{ rd_run.json.id }}"
+    use_proxy: false
+    headers:
+      X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
+      Accept: application/json
+    status_code: 200
+    return_content: true
+  register: rd_exec
+  until: (rd_exec.json.status | default('running')) != 'running'
+  retries: 60
+  delay: 2
+  no_log: true
+
+- name: "実行結果の表示(result={{ rd_run_item.result }})"
+  ansible.builtin.debug:
+    msg: "notify-test result={{ rd_run_item.result }}: 実行番号={{ rd_run.json.id }} 状態={{ rd_exec.json.status }}(想定 {{ rd_run_item.expect }})"
+
+- name: "実行結果の判定(result={{ rd_run_item.result }})"
+  ansible.builtin.assert:
+    that: rd_exec.json.status == rd_run_item.expect
+    fail_msg: "状態が {{ rd_exec.json.status }} です(想定 {{ rd_run_item.expect }})"
+    quiet: true
+
+- name: 次の実行までの間を空ける(5 秒。通知の順番が入れ替わらないようにする)
+  ansible.builtin.pause:
+    seconds: 5

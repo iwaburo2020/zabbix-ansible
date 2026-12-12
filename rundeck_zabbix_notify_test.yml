@@ -1,12 +1,16 @@
 ---
-# Rundeck の通知プラグイン ZabbixSenderNotification の動作試験(設定は残さない)
-#   試験用のジョブを2つ登録して実行し、開始・成功・失敗の値が Zabbix に送られることを確かめる。
-#     notify-test-success : ntp004 で hostname を実行する(成功する)
-#     notify-test-failure : ntp004 で /bin/false を実行する(必ず失敗する)
-#   どちらも ntp004 の状態は変えない。スケジュールは無く、この playbook からだけ実行する。
-#   実行のあと、Rundeck のログのうち通知に関する行を表示し、試験用のジョブを2つとも削除する(ジョブは元の数に戻る)。
-#   失敗するジョブの通知で、Zabbix に障害「Rundeck job failed」(軽度の障害)が1件出て、メール通知も送られる
-#   (1日たつと自動で解決する。Zabbix の画面で手動でクローズもできる)。
+# Rundeck の通知プラグイン ZabbixSenderNotification と、Zabbix 側の障害の条件の動作試験(設定は残さない)
+#   試験用のジョブ notify-test(ntp004 で「test <オプション result の値> = ok」を実行する)を1つ登録し、2回実行する。
+#     1回目: result=ng で実行する(必ず失敗する)
+#     2回目: result=ok で実行する(成功する)
+#   ntp004 の状態は変えない。スケジュールは無く、この playbook からだけ実行する。
+#   Zabbix での動き(独自テンプレート Role-Rundeck):
+#     1回目の開始で「Rundeck job running: test/notify-test」(情報)が出て、失敗で解決する。
+#     1回目の失敗で「Rundeck job failed: test/notify-test」(軽度の障害)が出て、メール通知が送られる。
+#     2回目の開始で「Rundeck job running: test/notify-test」が出て、成功で解決する。
+#     2回目の成功で「Rundeck job failed: test/notify-test」が解決し、解決のメール通知が送られる。
+#   試験のあと、Zabbix に障害は残らない。
+#   実行のあと、Rundeck のログのうち通知に関する行を表示し、試験用のジョブを削除する(ジョブは元の数に戻る)。
 #   対象を ntp004 にしているのは、ノードの指定が無いジョブは Rundeck サーバー自身のノードで実行され、
 #   プロジェクト infra にはそのノードを登録していない(includeServerNode: false)ため
 #   前提: rundeck_zabbix_sender.yml、rundeck_zabbix_notify_plugin.yml 実行済み
@@ -23,33 +27,40 @@
         type: ZabbixSenderNotification
         configuration:
           target: zabbix
-    rundeck_test_jobs:
-      - name: notify-test-success
-        uuid: 00393f9d-2a5f-4d3b-bf70-f6da17df8bd0
-        command: hostname
-        expect: succeeded
-      - name: notify-test-failure
-        uuid: 00d226a8-b359-4939-a008-7922468f281c
-        command: /bin/false
+    rundeck_test_job_uuid: 4e2e36d3-1d90-4748-9839-729432067fec
+    rundeck_test_job:
+      name: notify-test
+      group: test
+      uuid: "{{ rundeck_test_job_uuid }}"
+      description: Test of ZabbixSenderNotification (temporary)
+      loglevel: INFO
+      executionEnabled: true
+      scheduleEnabled: false
+      options:
+        - name: result
+          value: ok
+      nodefilters:
+        filter: "name: ntp004"
+        dispatch:
+          threadcount: "1"
+          keepgoing: true
+      nodesSelectedByDefault: true
+      sequence:
+        keepgoing: false
+        strategy: node-first
+        commands:
+          - exec: "test ${option.result} = ok"
+      notification:
+        onstart: "{{ rundeck_notify_plugin }}"
+        onsuccess: "{{ rundeck_notify_plugin }}"
+        onfailure: "{{ rundeck_notify_plugin }}"
+    # 実行の順番(1回目は失敗、2回目は成功)
+    rundeck_test_runs:
+      - result: ng
         expect: failed
+      - result: ok
+        expect: succeeded
   tasks:
-    - name: 試験用のジョブ定義を作成
-      ansible.builtin.set_fact:
-        rd_test_defs: >-
-          {%- set r = [] -%}
-          {%- for j in rundeck_test_jobs -%}
-          {%- set _ = r.append({
-            'name': j.name, 'group': 'test', 'uuid': j.uuid,
-            'description': 'Test of ZabbixSenderNotification (temporary)',
-            'loglevel': 'INFO', 'executionEnabled': true, 'scheduleEnabled': false,
-            'nodefilters': {'filter': 'name: ntp004', 'dispatch': {'threadcount': '1', 'keepgoing': true}},
-            'nodesSelectedByDefault': true,
-            'sequence': {'keepgoing': false, 'strategy': 'node-first', 'commands': [{'exec': j.command}]},
-            'notification': {'onstart': rundeck_notify_plugin, 'onsuccess': rundeck_notify_plugin, 'onfailure': rundeck_notify_plugin}
-          }) -%}
-          {%- endfor -%}
-          {{ r }}
-
     - name: 試験用のジョブを登録
       ansible.builtin.uri:
         url: "{{ rundeck_api_url }}/project/{{ rundeck_project_name }}/jobs/import?dupeOption=update&uuidOption=preserve"
@@ -59,99 +70,51 @@
           X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
           Accept: application/json
         body_format: json
-        body: "{{ rd_test_defs }}"
+        body: ["{{ rundeck_test_job }}"]
         status_code: [200, 400, 403, 404, 500]
         return_content: true
       register: rd_import
       no_log: true
 
-    - name: 登録結果の判定(2つとも登録できたこと。失敗時は Rundeck の応答を表示)
+    - name: 登録結果の判定(登録できたこと。失敗時は Rundeck の応答を表示)
       ansible.builtin.assert:
         that:
           - rd_import.status == 200
-          - (rd_import.json.succeeded | default([]) | length) == 2
+          - (rd_import.json.succeeded | default([]) | length) == 1
         fail_msg: "status={{ rd_import.status }} {{ rd_import.content | default('') }}"
         quiet: true
 
     - name: 試験用のジョブの実行から削除まで(途中で失敗しても、試験用のジョブは削除する)
       block:
-        - name: 試験用のジョブを実行
-          ansible.builtin.uri:
-            url: "{{ rundeck_api_url }}/job/{{ item.uuid }}/run"
-            method: POST
-            use_proxy: false
-            headers:
-              X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
-              Accept: application/json
-            body_format: json
-            body: {}
-            status_code: 200
-            return_content: true
-          loop: "{{ rundeck_test_jobs }}"
+        - name: 試験用のジョブを2回実行(1回目は失敗、2回目は成功。1回ずつ、終わるのを待ってから次へ進む)
+          ansible.builtin.include_tasks: tasks/rundeck_zabbix_notify_test_run.yml
+          loop: "{{ rundeck_test_runs }}"
           loop_control:
-            label: "{{ item.name }}"
-          register: rd_run
-          no_log: true
-
-        - name: 実行の完了待ち
-          ansible.builtin.uri:
-            url: "{{ rundeck_api_url }}/execution/{{ item.json.id }}"
-            use_proxy: false
-            headers:
-              X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
-              Accept: application/json
-            status_code: 200
-            return_content: true
-          loop: "{{ rd_run.results }}"
-          loop_control:
-            label: "{{ item.item.name }}"
-          register: rd_exec
-          until: (rd_exec.json.status | default('running')) != 'running'
-          retries: 60
-          delay: 2
-          no_log: true
-
-        - name: 実行結果の表示
-          ansible.builtin.debug:
-            msg: "{{ item.item.item.name }}: 実行番号={{ item.json.id }} 状態={{ item.json.status }}(想定 {{ item.item.item.expect }})"
-          loop: "{{ rd_exec.results }}"
-          loop_control:
-            label: "{{ item.item.item.name }}"
-
-        - name: 実行結果の判定(成功するジョブは succeeded、失敗するジョブは failed であること)
-          ansible.builtin.assert:
-            that: item.json.status == item.item.item.expect
-            fail_msg: "{{ item.item.item.name }} の状態が {{ item.json.status }} です(想定 {{ item.item.item.expect }})"
-            quiet: true
-          loop: "{{ rd_exec.results }}"
-          loop_control:
-            label: "{{ item.item.item.name }}"
+            loop_var: rd_run_item
+            label: "result={{ rd_run_item.result }}"
 
         - name: 通知の送信が終わるのを待つ(20 秒)
           ansible.builtin.pause:
             seconds: 20
 
-        - name: Rundeck のログのうち、通知に関する行を取得(直近 10 分)
-          ansible.builtin.shell: "journalctl -u rundeckd --since '-10min' --no-pager 2>/dev/null | grep -a -i -E 'ZabbixSenderNotification|notification' | tail -n 20; grep -a -i -E 'ZabbixSenderNotification|Notification Failed|notification not sent' /var/log/rundeck/rundeck.log /var/log/rundeck/service.log 2>/dev/null | tail -n 20; echo end"
+        - name: Rundeck のログのうち、通知の失敗の行を取得(直近 200 行の中)
+          ansible.builtin.shell: "tail -n 200 /var/log/rundeck/service.log | grep -a -i -E 'ZabbixSenderNotification: zabbix_sender failed|Notification Failed|notification not sent'; echo end"
           register: rd_log
           changed_when: false
 
-        - name: Rundeck のログのうち、通知に関する行を表示(end だけなら、エラーの記録は無い)
+        - name: Rundeck のログのうち、通知の失敗の行を表示(end だけなら、失敗の記録は無い)
           ansible.builtin.debug:
             msg: "{{ rd_log.stdout_lines }}"
       always:
         - name: 試験用のジョブを削除
           ansible.builtin.uri:
-            url: "{{ rundeck_api_url }}/job/{{ item.uuid }}"
+            url: "{{ rundeck_api_url }}/job/{{ rundeck_test_job_uuid }}"
             method: DELETE
             use_proxy: false
             headers:
               X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
               Accept: application/json
             status_code: [204, 404]
-          loop: "{{ rundeck_test_jobs }}"
-          loop_control:
-            label: "{{ item.name }}"
           no_log: true
 
         - name: 登録されているジョブの一覧を取得

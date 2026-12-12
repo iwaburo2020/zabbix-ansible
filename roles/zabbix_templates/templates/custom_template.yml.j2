@@ -99,14 +99,30 @@ zabbix_export:
           value_type: TEXT
           trends: '0'
           allowed_hosts: {{ r.allowed_hosts | to_json }}
-{% if r.problem is defined %}
+{% if r.events is defined %}
           triggers:
-            - uuid: {{ uuid4(t ~ '/' ~ r.key ~ '/trigger') }}
-              expression: {{ ('nodata(/' ~ t ~ '/' ~ r.key ~ ',' ~ r.problem.window ~ ')=0') | to_json }}
-              name: {{ r.problem.name | to_json }}
-              opdata: '{ITEM.LASTVALUE1}'
-              priority: {{ r.problem.priority }}
+{% for e in r.events %}
+{# 値を受け取ったときだけ評価される式(find)で、受け取るたびに障害を1件作る(type: MULTIPLE)。時間で評価される関数(nodata など)は使わない #}
+{# 復旧の値を受け取ると、タグ(e.tag)の値が同じ障害だけを解決する。タグの値は、受け取った値から正規表現(e.tag_regex)で取り出す #}
+            - uuid: {{ uuid4(t ~ '/' ~ r.key ~ '/event/' ~ e.name) }}
+              expression: {{ ('find(/' ~ t ~ '/' ~ r.key ~ ',,"like","' ~ e.problem_like ~ '")=1') | to_json }}
+              recovery_mode: RECOVERY_EXPRESSION
+{% if e.recovery_like is defined %}
+              recovery_expression: {{ ('find(/' ~ t ~ '/' ~ r.key ~ ',,"like","' ~ e.recovery_like ~ '")=1') | to_json }}
+{% else %}
+              recovery_expression: {{ ('find(/' ~ t ~ '/' ~ r.key ~ ',,"like","' ~ e.problem_like ~ '")=0') | to_json }}
+{% endif %}
+              correlation_mode: TAG_VALUE
+              correlation_tag: {{ e.tag | to_json }}
+              name: {{ e.name | to_json }}
+              event_name: {{ (e.name ~ ': {' ~ '{ITEM.VALUE}.regsub("' ~ e.tag_regex ~ '", \\1)}') | to_json }}
+              priority: {{ e.priority }}
+              type: MULTIPLE
               manual_close: 'YES'
+              tags:
+                - tag: {{ e.tag | to_json }}
+                  value: {{ ('{' ~ '{ITEM.VALUE}.regsub("' ~ e.tag_regex ~ '", \\1)}') | to_json }}
+{% endfor %}
 {% endif %}
 {% endfor %}
 {% for s in item.snmp_items | default([]) %}

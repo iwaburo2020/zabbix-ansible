@@ -9,7 +9,7 @@
 | プロセス・サービス | Role-*、Time-*。proxyvm001b は Windows by Zabbix agent のサービス自動検出 |
 | ログ・メッセージ | Base-Linux、Base-Windows(本書 2章) |
 | メンテナンス期間 | gps001b-reboot、定期再起動の時間帯 10件(本書 3章) |
-| Rundeck のジョブ | 開始・成功・失敗を Role-Rundeck(raspberrypi-desktop)で受け取る。失敗は軽度の障害にする(06_rundeck.md 11章) |
+| Rundeck のジョブ | 開始・成功・失敗を Role-Rundeck(raspberrypi-desktop)で受け取る。実行中のジョブは情報、失敗したジョブは軽度の障害として表示する(06_rundeck.md 11章) |
 | ネットワーク機器(SNMP) | NVR510、NVR500、WLX212。CPU・メモリ使用率は Net-Yamaha-RT(NVR510・NVR500)、インターフェースは Net-Yamaha-IF(3台。本書 7.2 の 2026-11-28・11-29 の行) |
 | 通知 | 軽度の障害以上をメールで送る(本書 4章)。警告以下はダッシュボードで確認する(本書 5章) |
 
