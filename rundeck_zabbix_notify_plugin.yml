@@ -1,0 +1,181 @@
+---
+# Rundeck のジョブの開始・成功・失敗を Zabbix に送るための準備(その2): 通知プラグインの配置
+#   raspberrypi-desktop の Rundeck のプラグイン置き場(/var/lib/rundeck/libext)に、
+#   通知プラグイン ZabbixSenderNotification.groovy(files/ZabbixSenderNotification.groovy)を置く。
+#   プラグインは、ジョブの開始・成功・失敗のときに zabbix_sender(rundeck_zabbix_sender.yml で導入)を呼ぶ。
+#   この playbook は、プラグインを置くだけで、どのジョブにも通知を設定しない(ジョブの動きは変わらない)。
+#   Rundeck は、新しいプラグインを起動時に読み込むため、rundeckd を再起動する(Rundeck 公式文書の手順)。
+#   再起動は、次の両方を満たすときだけ行う。満たさないときは、何も変更せずに止まる
+#     ・raspberrypi-desktop の時計で、毎時 05 分〜50 分(00 分と 59 分に起動するジョブを避ける)
+#     ・実行中のジョブが無い
+#   再起動のあと、Rundeck がプラグインを認識しなかった場合は、置いたファイルを削除して再起動し、元の状態に戻す
+#   (壊れた .groovy ファイルがあると Rundeck が起動しないことがある、と公式文書にあるため)。
+#   2回目以降の実行は、ファイルが同じでプラグインが認識されていれば、何も変更しない(再起動もしない)
+#   実行: ansible-playbook rundeck_zabbix_notify_plugin.yml
+#   戻す: ansible raspberrypi-desktop -m ansible.builtin.file -a "path=/var/lib/rundeck/libext/ZabbixSenderNotification.groovy state=absent"
+#         のあと、rundeckd を再起動する(通知を設定したジョブがある場合は、先にジョブから通知を外す)
+- name: rundeck_zabbix_notify_plugin
+  hosts: raspberrypi-desktop
+  gather_facts: false
+  vars:
+    rundeck_plugin_name: ZabbixSenderNotification
+    rundeck_plugin_dir: /var/lib/rundeck/libext
+    rundeck_plugin_file: "{{ rundeck_plugin_dir }}/{{ rundeck_plugin_name }}.groovy"
+    # リポジトリのファイル(files/)のハッシュ値と、置いてあるファイルのハッシュ値が違えば、ファイルの変更あり
+    rundeck_plugin_src_sha256: "{{ lookup('ansible.builtin.file', playbook_dir + '/files/' + rundeck_plugin_name + '.groovy', rstrip=false) | hash('sha256') }}"
+    rundeck_plugin_differs: "{{ (not rd_file.stat.exists) or (rd_file.stat.checksum != rundeck_plugin_src_sha256) }}"
+    rundeck_project_name: infra
+    rundeck_api_url: http://127.0.0.1:4440/api/60
+    rundeck_api_token: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') + '/.rundeck_api_token') }}"
+  tasks:
+    - name: zabbix_sender とプラグイン置き場の有無を取得
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /usr/bin/zabbix_sender
+        - "{{ rundeck_plugin_dir }}"
+      register: rd_stat
+
+    - name: zabbix_sender とプラグイン置き場があることの判定
+      ansible.builtin.assert:
+        that:
+          - rd_stat.results[0].stat.exists
+          - rd_stat.results[1].stat.exists and rd_stat.results[1].stat.isdir
+        fail_msg: "/usr/bin/zabbix_sender または {{ rundeck_plugin_dir }} がありません"
+        quiet: true
+
+    - name: Rundeck がプラグインを認識しているかを取得(200=認識している、404=認識していない)
+      ansible.builtin.uri:
+        url: "{{ rundeck_api_url }}/plugin/detail/Notification/{{ rundeck_plugin_name }}"
+        use_proxy: false
+        headers:
+          X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
+          Accept: application/json
+        status_code: [200, 400, 404]
+      register: rd_loaded
+      no_log: true
+
+    - name: 置いてあるプラグインのファイルの情報を取得
+      ansible.builtin.stat:
+        path: "{{ rundeck_plugin_file }}"
+        checksum_algorithm: sha256
+      register: rd_file
+
+    - name: 現在の状態を表示
+      ansible.builtin.debug:
+        msg: "プラグインの認識={{ 'あり' if rd_loaded.status == 200 else 'なし' }} ファイルの変更={{ 'あり' if rundeck_plugin_differs else 'なし' }}"
+
+    - name: プラグインの配置と Rundeck の再起動(ファイルが違うとき、またはプラグインが認識されていないときだけ)
+      when: rundeck_plugin_differs or rd_loaded.status != 200
+      block:
+        - name: raspberrypi-desktop の時計の「分」を取得
+          ansible.builtin.command: date +%M
+          register: rd_minute
+          changed_when: false
+
+        - name: 実行中のジョブを取得
+          ansible.builtin.uri:
+            url: "{{ rundeck_api_url }}/project/{{ rundeck_project_name }}/executions/running"
+            use_proxy: false
+            headers:
+              X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
+              Accept: application/json
+            status_code: 200
+            return_content: true
+          register: rd_running
+          no_log: true
+
+        - name: 再起動してよい時間帯で、実行中のジョブが無いことの判定(満たさないときは何も変更せずに止まる)
+          ansible.builtin.assert:
+            that:
+              - (rd_minute.stdout | int) >= 5
+              - (rd_minute.stdout | int) <= 50
+              - (rd_running.json.executions | default([]) | length) == 0
+            fail_msg: "Rundeck を再起動しません(何も変更していません)。現在 {{ rd_minute.stdout }} 分、実行中のジョブ {{ rd_running.json.executions | default([]) | length }} 個。毎時 05〜50 分で、実行中のジョブが無いときに、もう一度実行してください"
+            quiet: true
+
+        - name: プラグインを配置して Rundeck を再起動(失敗したときは元に戻す)
+          block:
+            - name: プラグインのファイルを配置
+              ansible.builtin.copy:
+                src: "{{ rundeck_plugin_name }}.groovy"
+                dest: "{{ rundeck_plugin_file }}"
+                owner: rundeck
+                group: rundeck
+                mode: "0644"
+
+            - name: rundeckd を再起動
+              ansible.builtin.systemd_service:
+                name: rundeckd
+                state: restarted
+
+            - name: Rundeck の起動待ち(最長 10 分)
+              ansible.builtin.uri:
+                url: "{{ rundeck_api_url }}/system/info"
+                use_proxy: false
+                headers:
+                  X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
+                  Accept: application/json
+                status_code: 200
+              register: rd_up
+              until: (rd_up.status | default(0)) == 200
+              retries: 120
+              delay: 5
+              no_log: true
+
+            - name: Rundeck がプラグインを認識したことの確認
+              ansible.builtin.uri:
+                url: "{{ rundeck_api_url }}/plugin/detail/Notification/{{ rundeck_plugin_name }}"
+                use_proxy: false
+                headers:
+                  X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
+                  Accept: application/json
+                status_code: 200
+              no_log: true
+          rescue:
+            - name: (元に戻す)Rundeck のログの最後の部分を取得
+              ansible.builtin.shell: tail -n 60 /var/log/rundeck/service.log
+              register: rd_log
+              changed_when: false
+              failed_when: false
+
+            - name: (元に戻す)Rundeck のログの最後の部分を表示
+              ansible.builtin.debug:
+                msg: "{{ rd_log.stdout_lines | default([]) }}"
+
+            - name: (元に戻す)プラグインのファイルを削除
+              ansible.builtin.file:
+                path: "{{ rundeck_plugin_file }}"
+                state: absent
+
+            - name: (元に戻す)rundeckd を再起動
+              ansible.builtin.systemd_service:
+                name: rundeckd
+                state: restarted
+
+            - name: (元に戻す)Rundeck の起動待ち(最長 10 分)
+              ansible.builtin.uri:
+                url: "{{ rundeck_api_url }}/system/info"
+                use_proxy: false
+                headers:
+                  X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
+                  Accept: application/json
+                status_code: 200
+              register: rd_up2
+              until: (rd_up2.status | default(0)) == 200
+              retries: 120
+              delay: 5
+              no_log: true
+
+            - name: (元に戻す)失敗として終了
+              ansible.builtin.fail:
+                msg: "Rundeck がプラグインを認識しなかったため、プラグインのファイルを削除して Rundeck を再起動し、元の状態に戻しました"
+
+    - name: rundeckd の状態とプラグインのファイルを取得
+      ansible.builtin.shell: systemctl show rundeckd.service -p ActiveState -p SubState -p ActiveEnterTimestamp; ls -l {{ rundeck_plugin_file }}; sha256sum {{ rundeck_plugin_file }}
+      register: rd_state
+      changed_when: false
+
+    - name: rundeckd の状態とプラグインのファイルを表示
+      ansible.builtin.debug:
+        msg: "{{ rd_state.stdout_lines }}"
