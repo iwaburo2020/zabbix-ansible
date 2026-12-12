@@ -4,6 +4,29 @@
 # - scheduleEnabled: true のジョブは Rundeck が自動で実行する(対象ホストの cron の同じ行は止めておくこと)
 # - nodefilters.filter の対象が複数のときは、カンマ区切り(空白なし)で書き、
 #   nodefilters.dispatch.threadcount を台数にする(cron は各ホストが同時に実行するため)
+# 全ジョブに共通の通知。登録のとき、rundeck_jobs.yml が rundeck_jobs の全ジョブに付ける(ジョブごとには書かない)
+#   ジョブの開始(onstart)・成功(onsuccess)・失敗(onfailure)のとき、通知プラグイン ZabbixSenderNotification
+#   (rundeck_zabbix_notify_plugin.yml で配置)が、zabbix_sender で Zabbix のホスト raspberrypi-desktop の項目
+#   rundeck.job.event(すべて)・rundeck.job.failed(失敗だけ)に1行を送る。
+#   通知の送信に失敗しても、ジョブの結果は変わらない。
+#   configuration の target は、プラグインが使わない値(設定が空だと Rundeck が通知を処理できないため、1つ入れている)
+rundeck_job_notification:
+  onstart:
+    plugin:
+      type: ZabbixSenderNotification
+      configuration:
+        target: zabbix
+  onsuccess:
+    plugin:
+      type: ZabbixSenderNotification
+      configuration:
+        target: zabbix
+  onfailure:
+    plugin:
+      type: ZabbixSenderNotification
+      configuration:
+        target: zabbix
+
 rundeck_jobs:
   - name: update-2sat-1500
     group: package

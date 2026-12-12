@@ -2,7 +2,8 @@
 # Rundeck のジョブ登録(vars/rundeck_jobs.yml の定義を API で登録・更新する)
 # 同じ uuid のジョブがあれば更新し、無ければ作成する。ジョブの実行はしない
 # 登録後、各ジョブの登録内容と、対象の指定に一致するノードを表示する
-# 前提: rundeck_project.yml 実行済み
+# 全ジョブに、vars/rundeck_jobs.yml の rundeck_job_notification(開始・成功・失敗を Zabbix に送る通知)を付けて登録する
+# 前提: rundeck_project.yml、rundeck_zabbix_sender.yml、rundeck_zabbix_notify_plugin.yml 実行済み
 # 実行: ansible-playbook rundeck_jobs.yml
 - name: rundeck_jobs
   hosts: raspberrypi-desktop
@@ -24,7 +25,7 @@
           X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
           Accept: application/json
         body_format: json
-        body: "{{ rundeck_jobs }}"
+        body: "{{ rundeck_jobs | map('combine', {'notification': rundeck_job_notification}) | list }}"
         status_code: [200, 400, 403, 404, 500]
         return_content: true
       register: rd_import
@@ -56,7 +57,7 @@
 
     - name: 登録されているジョブ定義の表示
       ansible.builtin.debug:
-        msg: "{{ item.name }}: scheduleEnabled={{ item.scheduleEnabled }} schedule={{ item.schedule }} 対象の指定={{ item.nodefilters.filter }} 同時実行数={{ item.nodefilters.dispatch.threadcount }} コマンド={{ item.sequence.commands | map(attribute='exec') | list }}"
+        msg: "{{ item.name }}: scheduleEnabled={{ item.scheduleEnabled }} schedule={{ item.schedule }} 通知={{ item.notification | default({}) | list | sort }} 対象の指定={{ item.nodefilters.filter }} 同時実行数={{ item.nodefilters.dispatch.threadcount }} コマンド={{ item.sequence.commands | map(attribute='exec') | list }}"
       loop: "{{ rd_export.json | sort(attribute='name') }}"
       loop_control:
         label: "{{ item.name }}"
