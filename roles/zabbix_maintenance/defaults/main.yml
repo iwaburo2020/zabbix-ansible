@@ -119,8 +119,8 @@ zabbix_maintenance_defs:
         start_time: "01:57"
         duration: 20
   - name: reboot-sun-1st-0257
-    desc: "定期再起動(日曜・毎月1日 2:59 ntp003・cache001b)"
-    host_names: [ntp003, cache001b]
+    desc: "定期再起動(日曜・毎月1日 2:59 ntp003・cache001b。dns001b・dns002b は、cache001b の再起動中に named の query failed (timed out) が出るため対象にしている)"
+    host_names: [ntp003, cache001b, dns001b, dns002b]
     collect_data: true
     active_since: "2026-12-01 00:00"
     active_till: "2037-12-31 00:00"

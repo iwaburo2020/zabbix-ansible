@@ -73,7 +73,7 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 | reboot-sun-1st-0027 | 0:27 から 25分 | 毎週日曜、毎月1日 | nas001b、ntp002、ntp003、ntp004、web001b、web002b |
 | reboot-sun-1st-0057 | 0:57 から 20分 | 毎週日曜、毎月1日 | ntp001、dns001b |
 | reboot-sun-1st-0157 | 1:57 から 20分 | 毎週日曜、毎月1日 | ntp002、Zabbix server(raspberrypi-zabbix)、dns002b |
-| reboot-sun-1st-0257 | 2:57 から 20分 | 毎週日曜、毎月1日 | ntp003、cache001b |
+| reboot-sun-1st-0257 | 2:57 から 20分 | 毎週日曜、毎月1日 | ntp003、cache001b、dns001b、dns002b(cache001b の再起動中に named の query failed (timed out) が出る。2026-12-13 に追加) |
 | reboot-sun-1st-0357 | 3:57 から 20分 | 毎週日曜、毎月1日 | ntp004、web001b、web002b、dhcp001b |
 | reboot-sun-1st-0557 | 5:57 から 20分 | 毎週日曜、毎月1日 | proxy001b |
 | reboot-sat-eom-2327 | 23:27 から 20分 | 第2土曜、第4土曜、月末日 | backup001、wap001b(backup001 の再起動で usb0 が Link down になる) |
@@ -88,6 +88,7 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 - 時間帯の長さは、再起動の2分前から、起動後 10 分の「has been restarted」の自動解決まで(20分。nas001b の回は、NFS ブートの5台の再起動を含めて 25分)
 - パッケージ更新のあとの「Number of installed packages has been changed」「Operating system description has changed」(約12時間で自動解決)は抑止していない
 - 有効期間は 2026-12-01 00:00 〜 2037-12-31 00:00
+- 2026-12-13 の追加(生成AIの設計。利用者が承認した表には無かった変更): reboot-sun-1st-0257 の対象に dns001b・dns002b を加えた。dns001b・dns002b の named は問い合わせをすべて cache001b の unbound に転送する(forward only)ため、cache001b の再起動で unbound が止まっている約20秒(12/1・12/13 とも 2:59:20〜2:59:40)に端末から問い合わせが来ると、named が query failed (timed out) を記録する(12/13 2:59:43 に dns001b で1行。Zabbix の収集は 3:00:21)。根本解決ではない(cache001b が1台であることによる動きで、名前解決の構成は変更していない)。この時間帯は dns001b・dns002b のすべての障害が画面に出ない
 
 ## 4. 通知
 
