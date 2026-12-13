@@ -1,5 +1,5 @@
 ---
-# raspberrypi-desktop(Rundeck サーバー、cron のまま)の定期処理を、月末日だけの実行に変更する(2026-11-15 承認)
+# raspberrypi-desktop(Rundeck サーバー、cron のまま)の定期処理を、月末日だけの実行に変更する(2026-11-15 実施。生成AIの設計)
 #   月末日 20:00 package_fullupdate.sh、21:58 make_flagfile.sh、21:59 stop.sh reboot(/etc/crontab)
 #   月末日 23:00 backup_file.sh(root の crontab)
 # /etc/crontab:今のパッケージ更新・フラグ作成・再起動の8行を行頭 # でコメントにし、月末日の3行を追加する
