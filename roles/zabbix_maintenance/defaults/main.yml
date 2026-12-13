@@ -55,7 +55,7 @@ zabbix_maintenance_defs:
         months: [February]
         start_time: "23:15"
         duration: 120
-  # 定期再起動の時間帯(2026-12-02 に利用者が承認。docs/design/04_monitoring.md の 3.2)
+  # 定期再起動の時間帯(2026-12-02 に登録。生成AIの設計で、利用者の承認事項ではない。docs/design/04_monitoring.md の 3.2)
   #   定期再起動のたびに出る検知(has been restarted、Service … is not active など)を、予定どおりの時間帯だけ画面に出さない。
   #   対象ホストと時刻は、vars/rundeck_jobs.yml の再起動のジョブと、raspberrypi-desktop の /etc/crontab(月末日 21:59)に合わせている。
   #   再起動の時刻・対象を変えたときは、ここも合わせて変更すること

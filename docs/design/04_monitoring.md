@@ -64,7 +64,7 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 - gps001b の定期運用: 第2土曜・第4土曜・毎月の末日(曜日問わず)の 23:20 に OS 再起動 → 翌 0:00 に OS 再起動 → 翌 1:00 に gpsd 起動(その間 gpsd 停止)
 - Zabbix には「末日」の指定が無いため、月ごとの日数で指定している。うるう年は2月28日も対象になる
 
-### 3.2 定期再起動の時間帯(2026-12-02 に利用者が承認)
+### 3.2 定期再起動の時間帯(2026-12-02 に登録。生成AIの設計)
 
 目的: 定期再起動のたびに出る検知(has been restarted、Service … is not active、UDP port 123 is not listening、wap001b の Interface usb0: Link down)は、予定どおりの動きで、対応が要らない。Zabbix は予定された再起動かどうかを知らないため、毎回、障害として画面に出していた。予定の時間帯を Zabbix に登録して、予定どおりの検知は画面に出さず、予定外の再起動などだけが画面に出るようにする(gps001b-reboot と同じ方式)。
 
@@ -88,7 +88,8 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 - 時間帯の長さは、再起動の2分前から、起動後 10 分の「has been restarted」の自動解決まで(20分。nas001b の回は、NFS ブートの5台の再起動を含めて 25分)
 - パッケージ更新のあとの「Number of installed packages has been changed」「Operating system description has changed」(約12時間で自動解決)は抑止していない
 - 有効期間は 2026-12-01 00:00 〜 2037-12-31 00:00
-- 2026-12-13 の追加(生成AIの設計。利用者が承認した表には無かった変更): reboot-sun-1st-0257 の対象に dns001b・dns002b を加えた。dns001b・dns002b の named は問い合わせをすべて cache001b の unbound に転送する(forward only)ため、cache001b の再起動で unbound が止まっている約20秒(12/1・12/13 とも 2:59:20〜2:59:40)に端末から問い合わせが来ると、named が query failed (timed out) を記録する(12/13 2:59:43 に dns001b で1行。Zabbix の収集は 3:00:21)。根本解決ではない(cache001b が1台であることによる動きで、名前解決の構成は変更していない)。この時間帯は dns001b・dns002b のすべての障害が画面に出ない
+- 2026-12-13 の追加(生成AIの設計): reboot-sun-1st-0257 の対象に dns001b・dns002b を加えた。dns001b・dns002b の named は問い合わせをすべて cache001b の unbound に転送する(forward only)ため、cache001b の再起動で unbound が止まっている約20秒(12/1・12/13 とも 2:59:20〜2:59:40)に端末から問い合わせが来ると、named が query failed (timed out) を記録する(12/13 2:59:43 に dns001b で1行。Zabbix の収集は 3:00:21)。根本解決ではない(cache001b が1台であることによる動きで、名前解決の構成は変更していない)。この時間帯は dns001b・dns002b のすべての障害が画面に出ない
+- 2026-12-13 の訂正: この節の見出しなどに「2026-12-02 に利用者が承認」と書いていたが、利用者は承認していない(利用者の指摘)。メンテナンス期間の対象・時間帯・登録方法は、すべて生成AIの設計である
 
 ## 4. 通知
 
@@ -207,6 +208,6 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 | 2026-11-30 1:06〜5:29 | NVR500 の Unavailable by ICMP ping | NVR510 と NVR500 の間の PLC の通信の途絶。NVR500 は停止・再起動していない | 利用者が PLC の電源の切→入で復旧させた。監視の変更なし |
 | 2026-12-01 9:22 | gps001b の予定外の再起動(has been restarted) | 9:21:21 に、gps001b と、別のスイッチにつながる2台のポートが同時に link down した(NVR510 のログ)。配線作業はしていない。共通の電源側の瞬間的な乱れと推定(電源の直接の記録は無い) | 設定の変更なし |
 | 2026-06〜 | raspberrypi-desktop の USB 接続の NIC(enx6c6e070e4048、r8152)が USB から切断されて再認識される(11月下旬から増加。12/1 は 8:13〜9:24 に 11 回) | bond0(active-backup)の予備系で、主系は内蔵の enp0s25 のため通信への影響は無い。自動サスペンドは無効で、省電力の設定が原因ではない。現物(NIC 本体・差し込み口・接続)の側 | 設定の変更なし。監視はそのまま。現物の対応を行うかは利用者が決める |
-| 定期処理のたび | has been restarted、Service … is not active、UDP port 123 is not listening、Number of installed packages has been changed、Operating system description has changed、wap001b の Interface usb0: Link down | 定期パッケージ更新と定期再起動。障害は自動で解決する | 2026-12-02 に利用者が承認し、定期再起動の時間帯をメンテナンス期間に登録した(3.2)。パッケージ更新のあとの2種類(Number of installed packages has been changed、Operating system description has changed)は抑止していない |
+| 定期処理のたび | has been restarted、Service … is not active、UDP port 123 is not listening、Number of installed packages has been changed、Operating system description has changed、wap001b の Interface usb0: Link down | 定期パッケージ更新と定期再起動。障害は自動で解決する | 2026-12-02 に、定期再起動の時間帯をメンテナンス期間に登録した(3.2。生成AIの設計)。パッケージ更新のあとの2種類(Number of installed packages has been changed、Operating system description has changed)は抑止していない |
 
 - raspberrypi-desktop では、OS の自動更新(unattended-upgrade)が Java などを更新すると、needrestart が rundeckd を自動で再起動する(2026-11-20 6:53 の記録で確認)。その時刻に実行中のジョブがあった場合の動きは未確認
