@@ -67,7 +67,7 @@ zabbix_dashboard_tophosts:
         decimals: "1"
         thresholds: "{{ zabbix_dashboard_util_thresholds }}"
   # 主要サーバー(gps001b、ntp001〜ntp004、proxy001b、proxyvm001b、dns001b、dns002b、cache001b)のプロセスの状態
-  #   Linux の列: 独自テンプレートの数値の項目(Service … running、UDP port 123 listening)。1 = 動作中(緑)、0 = 停止(赤)
+  #   Linux の列: 独自テンプレートの数値の項目(Service … running)。1 = 動作中(緑)、0 = 停止(赤)
   #   squidsrv  : Windows by Zabbix agent の項目。0 = Running(緑)、1 以上 = 停止など(赤)
   - name: 主要サーバーのプロセス
     x: "36"
@@ -81,7 +81,6 @@ zabbix_dashboard_tophosts:
     columns:
       - name: ホスト名
       - {name: chrony, item: Service chrony running, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
-      - {name: NTP(UDP 123), item: UDP port 123 listening, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
       - {name: gpsd, item: Service gpsd.service running, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
       - {name: named, item: Service named.service running, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
       - {name: unbound, item: Service unbound.service running, decimals: "0", base_color: "{{ zabbix_dashboard_color_ng }}", thresholds: "{{ zabbix_dashboard_run_thresholds }}"}
