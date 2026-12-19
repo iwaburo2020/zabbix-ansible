@@ -86,5 +86,6 @@
 - 実機に残したもの: raspberrypi-zabbix の /opt/zabbix-backup(更新前の /etc/zabbix、/usr/share/zabbix、リポジトリ定義)、/var/tmp/zabbix-release_8.0_debian13.deb、上の DB のバックアップ
 - 定義の照合(8.0 の実機に対して実行): `zabbix_groups.yml`・`zabbix_templates.yml`・`zabbix_hosts.yml`・`zabbix_maintenance.yml` はチェックモードで changed=0、`zabbix_mail.yml` は changed=0。独自テンプレートの取り込み書式(version: '7.0')は変更していない
 - 定義の変更が必要だったのはダッシュボードだけ(04_monitoring.md の 5章)。8.0 への変換で、表(Top hosts)の初期値と同じ項目(aggregate_function、display、history、空の base_color)が保存されなくなったため
-- 更新後に出た検知: 「Zabbix server: Version has changed (new version: 8.0.0)」(情報)と、proxyvm001b の2件(04_monitoring.md の 7.3)
+- 更新後に出た検知: 「Zabbix server: Version has changed (new version: 8.0.0)」(情報)、proxyvm001b の2件、raspberrypi-desktop の「Number of installed packages has been changed」(警告)(04_monitoring.md の 7.3)
+- 更新後は、Web 画面にログインし直す必要があった(更新前に保存されていたログインの状態が使えなくなった理由は未確認)。ユーザー名は `Admin`(先頭が大文字)で、大文字・小文字を区別する。`admin` と入力すると「不正なユーザー名やパスワードまたはアカウントは一時的にブロックされます。」と表示される(2026-12-19 10:47〜12:02 に4回。7.0 のときの 2026-12-13 にも同じ失敗が2回あり、8.0 で変わった動きではない)。パスワードと認証の設定は変更していない。利用者が `Admin` でログインし、Global view が表示されることを確認した(13:29)
 - 定期パッケージ更新(Rundeck のジョブ)は、各サーバーのリポジトリ定義が 8.0 になったため、今後は 8.0 の中の新しい版(8.0.1 など)へ自動で更新する
