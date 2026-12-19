@@ -12,10 +12,11 @@
   hosts: raspberrypi-desktop
   gather_facts: false
   tasks:
-    - name: zabbix-sender 導入
+    # state: latest = 未導入なら導入し、導入済みならリポジトリにある最新版へ更新する(7.0 → 8.0 の更新に使用)
+    - name: zabbix-sender 導入・更新
       ansible.builtin.apt:
         name: zabbix-sender
-        state: present
+        state: latest
         update_cache: true
         cache_valid_time: 3600
 

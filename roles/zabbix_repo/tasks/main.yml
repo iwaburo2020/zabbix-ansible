@@ -38,6 +38,8 @@
   ansible.builtin.apt:
     deb: "/var/tmp/{{ zabbix_release_url | basename }}"
 
+# パッケージの一覧の更新は毎回行う(一覧を更新しただけでは changed にしない)
 - name: apt update
   ansible.builtin.apt:
     update_cache: true
+  changed_when: false
