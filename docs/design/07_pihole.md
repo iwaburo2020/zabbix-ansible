@@ -52,7 +52,7 @@
 - 独自テンプレート Role-Cache の対象に pihole-FTL.service を加えた(cache001b だけにリンクしているテンプレート)
 - pihole-FTL.service が active 以外になると「Service pihole-FTL.service is not active」(軽度の障害)が Global view の「現在の障害」に出て、メールが送られる。active に戻ると解決する
 - 定期再起動の時間帯(メンテナンス期間 reboot-sun-1st-0257)は、ほかのサービスと同じく画面に出ない
-- Global view の「主要サーバーのプロセス」の表には列を加えていない
+- Global view の「主要サーバーのプロセス」の表に、列 pihole-FTL を unbound の右隣に加えた(2026-12-19。利用者の指摘)。cache001b の行だけ、動作中は緑、停止は赤。表の位置と大きさは変えていない
 
 ## 8. 更新(2026-12-19 に追加。生成AIの設計)
 
