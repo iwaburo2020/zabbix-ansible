@@ -76,4 +76,4 @@ curl --noproxy '*' -s -H "Authorization: Bearer $(cat ~/.zabbix_api_token)" -H '
 
 ## 3. 参考
 
-- Zabbix 7.0 API リファレンス: https://www.zabbix.com/documentation/7.0/en/manual/api/reference
+- Zabbix 8.0 API リファレンス: https://www.zabbix.com/documentation/8.0/en/manual/api/reference
