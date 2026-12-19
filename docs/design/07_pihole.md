@@ -45,7 +45,7 @@
 ## 6. 未対応・未確認
 
 - cache001b の定期再起動(次は 2026-12-27 2:59)のあとに pihole-FTL が起動しなかった場合は、7章の監視で障害になる(起動時の自動起動は、導入時に有効になっている)
-- Pi-hole の更新(`pihole -up`)は定期パッケージ更新(apt)に含まれない
+- Pi-hole 本体の更新は、定期パッケージ更新(apt)に含まれないため、Rundeck のジョブで行う(8章)
 
 ## 7. Zabbix での監視(2026-12-19 に追加。生成AIの設計)
 
@@ -53,3 +53,17 @@
 - pihole-FTL.service が active 以外になると「Service pihole-FTL.service is not active」(軽度の障害)が Global view の「現在の障害」に出て、メールが送られる。active に戻ると解決する
 - 定期再起動の時間帯(メンテナンス期間 reboot-sun-1st-0257)は、ほかのサービスと同じく画面に出ない
 - Global view の「主要サーバーのプロセス」の表には列を加えていない
+
+## 8. 更新(2026-12-19 に追加。生成AIの設計)
+
+| 対象 | 方法 | 時期 |
+|---|---|---|
+| Pi-hole 本体(Core・Web・FTL) | Rundeck のジョブ `pihole-update-1st-0305`(グループ pihole)が cache001b で `sudo /usr/local/bin/pihole -up > /dev/null` を実行する | 毎月1日 3:05 |
+| ブロックの一覧 | Pi-hole が導入時に登録した定期処理(`/etc/cron.d/pihole` の `pihole updateGravity`) | 毎週日曜(時刻は導入時に 3:01〜4:58 の中から決まる) |
+
+- 時刻の理由: 本体の更新があると pihole-FTL が再起動し、その間は名前解決が止まる。毎月1日は cache001b を 2:59 に再起動するので、その起動後で、メンテナンス期間 reboot-sun-1st-0257(2:57 から 20分。cache001b・dns001b・dns002b が対象)の中にした。同じ日の cache001b のバックアップ(`backup-1st-0400`)は更新のあとになる
+- 更新が無い月は、何も変更せずに終わる(pihole-FTL は再起動しない)
+- ジョブの結果: `pihole -up` は、更新に失敗しても終了コード 0 で終わる(Pi-hole Core v6.6 の `pihole` の `updatePiholeFunc` が最後に `exit 0` を実行する)。そのため Rundeck では、cache001b に接続できなかった場合を除いて成功と表示される。`/opt/pihole/update.sh` を直接呼ぶ形は、Core・FTL を更新した場合に成功しても終了コード 1 になる(同 v6.6 の `update.sh`)ため使わない
+- 更新のあと pihole-FTL が起動しなかった場合は、7章の監視で障害になる(メンテナンス期間が終わる 3:17 以降に「現在の障害」に出て、メールが送られる)
+- 更新のあとに 2章の設定を確かめる・直す場合は `pihole.yml` を実行する(値が違う項目だけ直される)
+- 手動で更新する場合: cache001b で `sudo pihole -up`(表示で結果が分かる)。版の表示は `pihole -v`

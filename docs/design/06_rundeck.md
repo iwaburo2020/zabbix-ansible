@@ -117,7 +117,7 @@
 
 - 接続ユーザーとポートは inventory と同じ。17台とも Rundeck 用の鍵で接続し、パスワードなしの sudo が使えることを確認済み
 
-### 7.4 ジョブ(60個、すべてスケジュール有効)
+### 7.4 ジョブ(61個、すべてスケジュール有効)
 
 時刻・対象・コマンドは、移行前の cron と同じ。同じ時刻のノードは1つのジョブにまとめ、同時実行数を台数にしている。
 
@@ -155,6 +155,7 @@
 | ルートヒントの更新(`roothints.sh`) | `roothints-sat-2359` | 毎週土曜 23:59 | dns001b |
 | 〃 | `roothints-sun-2359` | 毎週日曜 23:59 | dns002b |
 | GPS 用の再起動・設定の切り替え(`system_restart.sh`) | `system-restart-hourly-59` | 毎時59分 | gps001b |
+| Pi-hole 本体の更新(`pihole -up`) | `pihole-update-1st-0305` | 毎月1日 3:05 | cache001b |
 
 - `backup-nfs-ntp004-1st-0430` は cron に定義が無かった。時刻はスケジュール表の 4:30
 - `backup-1st-0200` は、2026-11-15 に `backup-ntp001-1st-0200` として登録し、2026-11-20 に dns001b を加えて名前を変えた(uuid は同じ)
@@ -163,6 +164,7 @@
 - `system-restart-hourly-59` が月末日の 21:59(raspberrypi-desktop の再起動の時刻)に実行されなくても、1回分を飛ばすだけで影響はない(gps001b の流れは 23:20 の再起動が起点)
 - logbackup001 は、移行前の cron と同じく月末日の再起動だけ(パッケージ更新とバックアップの行は cron に無かった)
 - `log-archive-1st-0800` は cron からの移行ではなく、2026-11-23 に新しく追加した(10章)
+- `pihole-update-1st-0305` は cron からの移行ではなく、2026-12-19 に新しく追加した(時刻の理由とコマンドの終了コードは 07_pihole.md の8章)
 - `flag-reboot-eom-2358-logbackup001` は、2026-12-01 に `flag-reboot-eom-2358`(wap001b、logbackup001)から logbackup001 を分けて追加した(時刻は同じ。経緯は 7.7)
 - フラグ作成・再起動のジョブは、予定の時刻より前に起動し、対象ノードの時計で予定の時刻まで待ってから実行する。予定の時刻を過ぎていても実行する。フラグ作成が失敗しても再起動は実行する(cron と同じ動き)
 - 日曜のジョブは毎週起動し、日付が条件に合わない日は `skip: day <日>` と表示して終わる
@@ -176,6 +178,7 @@
 - 自分自身のバックアップ:`set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null`
 - `roothints.sh`:`sudo /usr/local/script/roothints.sh > /dev/null`
 - `system_restart.sh`:`set -o pipefail; sudo /usr/local/script/system_restart.sh | sudo tee /var/log/system_restart2.log > /dev/null`(cron の `>` と同じく、ログファイルを毎回上書きする)
+- Pi-hole 本体の更新:`sudo /usr/local/bin/pihole -up > /dev/null`
 - `log_archive.sh`:`set -o pipefail; sudo /usr/local/script/log_archive.sh | sudo tee -a /var/log/log_archive.log > /dev/null`(手動実行のときと同じログファイルに追記する)
 - logbackup001 の再起動:`sudo setsid -f /usr/local/script/stop.sh reboot > /dev/null 2>&1 < /dev/null`(`stop.sh` を SSH の接続から切り離して起動し、コマンドはすぐに終了する。再起動は約10秒後に始まる。`2>&1` と `<` が使えることも 2026-12-01 に確認した)。ジョブの「成功」は `stop.sh` を起動できたという意味で、`stop.sh` の表示は Rundeck に出ない。logbackup001 以外の再起動は `sudo /usr/local/script/stop.sh reboot > /dev/null` のまま
 
@@ -346,7 +349,7 @@ nas001b が再起動で止まっている約2分の間、`/` を nas001 に置�
 
 | 場所 | 内容 |
 |---|---|
-| Rundeck のジョブ(60個) | 開始(onstart)・成功(onsuccess)・失敗(onfailure)のときに、通知プラグイン `ZabbixSenderNotification` を呼ぶ。定義は `vars/rundeck_jobs.yml` の `rundeck_job_notification` の1か所で、`rundeck_jobs.yml` が登録のときに全ジョブへ付ける(ジョブごとには書かない) |
+| Rundeck のジョブ(61個) | 開始(onstart)・成功(onsuccess)・失敗(onfailure)のときに、通知プラグイン `ZabbixSenderNotification` を呼ぶ。定義は `vars/rundeck_jobs.yml` の `rundeck_job_notification` の1か所で、`rundeck_jobs.yml` が登録のときに全ジョブへ付ける(ジョブごとには書かない) |
 | 通知プラグイン | raspberrypi-desktop の `/var/lib/rundeck/libext/ZabbixSenderNotification.groovy`(リポジトリの `files/ZabbixSenderNotification.groovy`。Rundeck 公式の Groovy 製プラグインの形式)。`/usr/bin/zabbix_sender` を呼んで値を送る |
 | 送信コマンド | raspberrypi-desktop の `zabbix-sender` 8.0.0(2026-12-19 に 7.0.32 から更新。エージェントと同じ Zabbix 公式リポジトリ)。送り先は Zabbix サーバー 192.168.200.3 の 10051 番。API のトークンは使わない |
 | Zabbix 側 | 独自テンプレート Role-Rundeck を raspberrypi-desktop にリンク(03_groups_templates.md)。項目は Zabbix トラッパー、文字列、履歴 90日 |
