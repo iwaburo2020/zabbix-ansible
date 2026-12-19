@@ -49,7 +49,7 @@
 | Role-Web-Apache | ユニット(Passive) | apache2.service | - |
 | Role-Web-Nginx | ユニット(Passive) | nginx.service | - |
 | Role-DNS | ユニット(Passive) | named.service | - |
-| Role-Cache | ユニット(Passive) | unbound.service | - |
+| Role-Cache | ユニット(Passive) | unbound.service、pihole-FTL.service(2026-12-19 に追加。07_pihole.md) | - |
 | Role-DHCP | ユニット(Passive) | kea-dhcp4-server.service、kea-ctrl-agent.service、isc-stork-agent.service、isc-stork-server.service、postgresql@17-main.service | - |
 | Role-Proxy-Linux | ユニット(Passive) | squid.service | - |
 | Role-WAP | ユニット(Passive) | hostapd.service | - |

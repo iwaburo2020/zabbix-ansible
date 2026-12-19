@@ -44,6 +44,12 @@
 
 ## 6. 未対応・未確認
 
-- Zabbix は Pi-hole(pihole-FTL.service)を監視していない(Role-Cache の対象は unbound.service だけ)
-- cache001b の定期再起動のあと、unbound と pihole-FTL が両方起動して名前解決できるかは、次の定期再起動で確かめる
+- cache001b の定期再起動(次は 2026-12-27 2:59)のあとに pihole-FTL が起動しなかった場合は、7章の監視で障害になる(起動時の自動起動は、導入時に有効になっている)
 - Pi-hole の更新(`pihole -up`)は定期パッケージ更新(apt)に含まれない
+
+## 7. Zabbix での監視(2026-12-19 に追加。生成AIの設計)
+
+- 独自テンプレート Role-Cache の対象に pihole-FTL.service を加えた(cache001b だけにリンクしているテンプレート)
+- pihole-FTL.service が active 以外になると「Service pihole-FTL.service is not active」(軽度の障害)が Global view の「現在の障害」に出て、メールが送られる。active に戻ると解決する
+- 定期再起動の時間帯(メンテナンス期間 reboot-sun-1st-0257)は、ほかのサービスと同じく画面に出ない
+- Global view の「主要サーバーのプロセス」の表には列を加えていない
