@@ -1,6 +1,7 @@
 {#- Global view の1ページ目の、変更後のウィジェットの一覧(dashboard.update に渡す形式。値はすべて文字列) -#}
 {#- cur: 現在のウィジェットの一覧(dashboard.get の結果)。gid: ホストグループ名 → groupid -#}
-{#- Top hosts の fields(Zabbix 7.0 の dashboard.get と同じ形式。type 0=数値、1=文字列、2=ホストグループ) -#}
+{#- Top hosts の fields(Zabbix 8.0 の dashboard.get と同じ形式。type 0=数値、1=文字列、2=ホストグループ) -#}
+{#- 8.0 では、初期値と同じ項目(aggregate_function、display、history、空の base_color)は保存されないため、書かない -#}
 {%- macro tophosts_fields(w) -%}
 - {type: "0", name: maintenance, value: {{ w.maintenance | to_json }}}
 - {type: "0", name: show_lines, value: {{ w.show_lines | to_json }}}
@@ -15,11 +16,10 @@
 {% if c.item is defined %}
 - {type: "0", name: {{ ('columns.' ~ i ~ '.data') | to_json }}, value: "1"}
 - {type: "1", name: {{ ('columns.' ~ i ~ '.item') | to_json }}, value: {{ c.item | to_json }}}
-- {type: "0", name: {{ ('columns.' ~ i ~ '.aggregate_function') | to_json }}, value: "0"}
 - {type: "0", name: {{ ('columns.' ~ i ~ '.decimal_places') | to_json }}, value: {{ c.decimals | to_json }}}
-- {type: "0", name: {{ ('columns.' ~ i ~ '.display') | to_json }}, value: "1"}
-- {type: "0", name: {{ ('columns.' ~ i ~ '.history') | to_json }}, value: "1"}
-- {type: "1", name: {{ ('columns.' ~ i ~ '.base_color') | to_json }}, value: {{ c.base_color | default('') | to_json }}}
+{% if c.base_color | default('') | length > 0 %}
+- {type: "1", name: {{ ('columns.' ~ i ~ '.base_color') | to_json }}, value: {{ c.base_color | to_json }}}
+{% endif %}
 {% for t in c.thresholds | default([]) %}
 {% set j = loop.index0 | string %}
 - {type: "1", name: {{ ('columnsthresholds.' ~ i ~ '.color.' ~ j) | to_json }}, value: {{ t.color | to_json }}}
@@ -27,14 +27,14 @@
 {% endfor %}
 {% else %}
 - {type: "0", name: {{ ('columns.' ~ i ~ '.data') | to_json }}, value: "2"}
-- {type: "1", name: {{ ('columns.' ~ i ~ '.base_color') | to_json }}, value: ""}
 {% endif %}
 {% endfor %}
 {%- endmacro -%}
 {%- set tophosts_names = zabbix_dashboard_tophosts | map(attribute='name') | list -%}
-{# ① 表(Top hosts)以外: 削除する種類を除き、位置・大きさだけを変える(設定はそのまま) #}
+{%- set extra_names = zabbix_dashboard_extra_widgets | map(attribute='name') | list -%}
+{# ① 表(Top hosts)と、名前で指定したウィジェット以外: 削除する種類を除き、位置・大きさだけを変える(設定はそのまま) #}
 {% for w in cur %}
-{% if w.type not in zabbix_dashboard_remove_types and not (w.type == 'tophosts' and w.name in tophosts_names) %}
+{% if w.type not in zabbix_dashboard_remove_types and not (w.type == 'tophosts' and w.name in tophosts_names) and w.name not in extra_names %}
 - {{ w | combine(zabbix_dashboard_layout[w.type] | default({})) | to_json }}
 {% endif %}
 {% endfor %}
@@ -54,4 +54,20 @@
   view_mode: "0"
   fields:
 {{ tophosts_fields(t) | indent(4, true) }}
+{% endfor %}
+{# ③ 名前で指定したウィジェット: 同じ種類・同じ名前のものがあれば widgetid を引き継いで更新し、無ければ追加する #}
+{% for e in zabbix_dashboard_extra_widgets %}
+{% set found = cur | selectattr('type', 'equalto', e.type) | selectattr('name', 'equalto', e.name) | list %}
+-
+{% if found | length > 0 %}
+  widgetid: {{ found[0].widgetid | string | to_json }}
+{% endif %}
+  type: {{ e.type | to_json }}
+  name: {{ e.name | to_json }}
+  x: {{ e.x | to_json }}
+  y: {{ e.y | to_json }}
+  width: {{ e.width | to_json }}
+  height: {{ e.height | to_json }}
+  view_mode: "0"
+  fields: {{ e.fields | to_json }}
 {% endfor %}

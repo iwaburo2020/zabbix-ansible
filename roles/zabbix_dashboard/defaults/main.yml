@@ -93,6 +93,27 @@ zabbix_dashboard_tophosts:
         thresholds:
           - {threshold: "1", color: "{{ zabbix_dashboard_color_ng }}"}         # 1 以上は赤
 
+# 名前で見分けて追加・更新するウィジェット(同じ種類・同じ名前のものが無ければ追加する)
+#   fields は Zabbix 8.0 の dashboard.get と同じ形式(type 0=数値、1=文字列。値はすべて文字列)
+zabbix_dashboard_extra_widgets:
+  # Rundeck のジョブの開始・終了の一覧(2026-12-19 追加)
+  #   「障害」ウィジェットの「ヒストリ」表示。解決済みも含めて、新しい順に表示する
+  #   show=2      : ヒストリ(発生中だけでなく、解決済みの障害も表示する)
+  #   problem     : 障害名に「Rundeck job」を含むものだけ(Role-Rundeck の「Rundeck job running: …」「Rundeck job failed: …」)
+  #   show_lines  : 表示する行数の上限
+  #   1行が1回の実行: 時間=ジョブの開始、復旧時間=ジョブの終了、深刻度=情報(running)/軽度の障害(failed)
+  - name: Rundeck ジョブの履歴
+    type: problems
+    x: "0"
+    y: "15"
+    width: "72"
+    height: "5"
+    fields:
+      - {type: "0", name: show, value: "2"}
+      - {type: "1", name: problem, value: Rundeck job}
+      - {type: "0", name: show_lines, value: "10"}
+      - {type: "1", name: reference, value: RDJOB}
+
 # 色
 zabbix_dashboard_color_ok: 4CAF50   # 緑
 zabbix_dashboard_color_ng: FF4000   # 赤
