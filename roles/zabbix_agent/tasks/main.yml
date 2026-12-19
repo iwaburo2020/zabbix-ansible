@@ -1,10 +1,12 @@
 ---
 # Zabbixエージェント2 導入(公式手順 c. と e. 相当)
 
-- name: Zabbixエージェント2 導入(公式手順 c.)
+# state: latest = 未導入なら導入し、導入済みならリポジトリにある最新版へ更新する(7.0 → 8.0 の更新に使用)
+# 変更済みの /etc/zabbix/zabbix_agent2.conf は、apt モジュールの既定(force-confdef,force-confold)で今の内容が残る
+- name: Zabbixエージェント2 導入・更新(公式手順 c.)
   ansible.builtin.apt:
     name: zabbix-agent2
-    state: present
+    state: latest
 
 - name: zabbix ユーザーを adm グループに追加(adm.yml)
   ansible.builtin.import_tasks: adm.yml
@@ -44,3 +46,12 @@
     name: zabbix-agent2
     state: started
     enabled: true
+
+- name: 導入した版を取得
+  ansible.builtin.command: dpkg-query -W -f '${Package} ${Version}\n' zabbix-release zabbix-agent2
+  register: zabbix_agent_ver
+  changed_when: false
+
+- name: 導入した版を表示
+  ansible.builtin.debug:
+    msg: "{{ zabbix_agent_ver.stdout_lines }}"

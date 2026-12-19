@@ -3,8 +3,9 @@
 ansible_host: 192.168.200.3
 ansible_user: pi
 
-# Zabbix公式ダウンロードページ(7.0 LTS / Raspberry Pi OS / 13)の記載どおり
-zabbix_release_url: "https://repo.zabbix.com/zabbix/7.0/raspbian/pool/main/z/zabbix-release/zabbix-release_latest_7.0+debian13_all.deb"
+# Zabbix 公式リポジトリ(8.0 LTS / Raspberry Pi OS / 13)のリポジトリ定義のパッケージ
+# (2026-12-19 に、実機を手作業で 7.0.32 から 8.0.0 に更新した。この値は実機の状態に合わせたもの)
+zabbix_release_url: "https://repo.zabbix.com/zabbix/8.0/release/raspbian/pool/main/z/zabbix-release/zabbix-release_latest_8.0+debian13_all.deb"
 
 # Zabbix公式ダウンロードページ(Server, Frontend, Agent 2 / PostgreSQL / Apache)の記載どおり
 # postgresql-client は DBサーバー(別ホスト)へ初期スキーマを投入するために追加
