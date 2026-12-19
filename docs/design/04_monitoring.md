@@ -136,6 +136,15 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 
 - Global view の「ホスト稼働状況」は合計19台と表示される(初期設定ではエージェントのインターフェースだけを数えるため、ネットワーク機器3台は含まれない)
 
+### 5.2 Rundeck ジョブの履歴(2026-12-19 に追加。生成AIの設計)
+
+- 経緯: 利用者の希望は「ジョブの開始・正常終了を情報として画面に出す」。実行中だけ出る「Rundeck job running」(06_rundeck.md の 11章)は、数秒で終わるジョブでは画面で見えなかった
+- ウィジェット「Rundeck ジョブの履歴」(種類は「障害」)を、Global view の一番下(Current problems と System information の下)に全幅で追加した。ほかのウィジェットの位置と大きさは変えていない
+- 設定: 表示は「ヒストリ」(解決済みも含める)、障害名に「Rundeck job」を含むものだけ、10 行まで(それ以上はウィジェットの中でスクロール)
+- 1行がジョブの1回の実行。発生した時刻がジョブの開始、解決した時刻がジョブの終了。「Rundeck job running: グループ/ジョブ名」(情報)と「Rundeck job failed: グループ/ジョブ名」(軽度の障害)の両方が出る
+- 定義は roles/zabbix_dashboard/defaults/main.yml の zabbix_dashboard_extra_widgets。種類と名前で見分け、無ければ追加する
+- 2026-12-19 に、表(Top hosts)の定義を Zabbix 8.0 の形式に変更した(初期値と同じ項目を書かない)。画面の表示は変わらない
+
 ## 6. 障害として扱わないもの
 
 | 対象 | 内容 | 対応 |
@@ -217,6 +226,8 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 | 2026-12-10 1:16、12-13 0:14 | proxyvm001b の Disk is overloaded、Disk read request responses are too high(0 C: Q:) | Windows Update。12/10 は、0:59:49 に累積更新プログラム(KB5134642)のインストールが自動で始まった(イベントログ System)。12/13 は、更新のあとの再起動(利用者の作業)の間 | 設定の変更なし。Windows Update が動く時刻は決まっていないため、時間帯を決めた抑止はできない。どちらも警告で、負荷が下がると自動で解決する |
 | 2026-12-12 13:48〜18:18 | NVR500 の High ICMP ping loss(3回)、Unavailable by ICMP ping(18:16:51〜18:18:51) | 調査していない(NVR500 の応答なしは原因調査をしない、という利用者の指示) | 監視の変更なし |
 | 2026-12-13 0:08〜 | proxyvm001b の "NetTcpActivator" (Net.Tcp Listener Adapter) is not running | Windows Update のあとの起動(0:02:17)で、NetTcpPortSharing が 45秒以内に開始できず、それに依存する NetTcpActivator も開始できなかった。Windows は、起動時に開始できなかったサービスを自動では開始し直さない。同じ記録は 2024-07-10 から 14回あり、10回は第2火曜(更新プログラムの配信日)の当日〜5日後 | 利用者が 2026-12-13 11:35 ごろに Start-Service -Name NetTcpActivator で開始した(2つのサービスとも Running)。サービスの設定(開始の種類、制限時間)と Zabbix の設定は変更していない。同じ検知が出たときは、同じコマンドで開始する |
+| 2026-12-19 10:41〜 | Zabbix server の Version has changed (new version: 8.0.0)(情報) | Zabbix サーバーを 7.0.32 から 8.0.0 に更新した(01_overview.md の 6章)。標準テンプレートは版の値を、変わらない間は1日に1回だけ保存するため、最長1日残る | 対応なし。今後も、Zabbix サーバーの版が変わったとき(定期パッケージ更新を含む)に出る。メールは送られない |
+| 2026-12-19 11:32〜11:36 | proxyvm001b の Eventlog Application error detected(警告)、Zabbix agent is not available (for 3m)(軽度の障害。メールあり) | エージェントを MSI で 7.0.31 から 8.0.0 に置き換えた。古い版の削除のときにエージェントがイベントログへ1行を記録した(Failed to handle Windows service …)。置き換えの間と起動の直後に、サーバーからの問い合わせが3回続けて失敗し、サーバーが 11:32:39〜11:36:39 の間、問い合わせを止めた(11:36:58 に復旧)。エージェント・ファイアウォールの規則(Zabbix Agent 2 listen port)・設定に異常は無い | 対応なし(どちらも自動で解決)。エージェントを MSI で更新するたびに、同じ検知とメールが出る見込み。再開までに4分かかった理由は未確認 |
 | 2026-06〜 | raspberrypi-desktop の USB 接続の NIC(enx6c6e070e4048、r8152)が USB から切断されて再認識される(11月下旬から増加。12/1 は 8:13〜9:24 に 11 回) | bond0(active-backup)の予備系で、主系は内蔵の enp0s25 のため通信への影響は無い。自動サスペンドは無効で、省電力の設定が原因ではない。現物(NIC 本体・差し込み口・接続)の側 | 設定の変更なし。監視はそのまま。現物の対応を行うかは利用者が決める |
 | 定期処理のたび | has been restarted、Service … is not active、UDP port 123 is not listening、Number of installed packages has been changed、Operating system description has changed、wap001b の Interface usb0: Link down | 定期パッケージ更新と定期再起動。障害は自動で解決する | 2026-12-02 に、定期再起動の時間帯をメンテナンス期間に登録した(3.2。生成AIの設計)。パッケージ更新のあとの2種類(Number of installed packages has been changed、Operating system description has changed)は抑止していない |
 

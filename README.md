@@ -1,11 +1,11 @@
 # zabbix-ansible
 
-Zabbix 7.0 LTS の監視基盤(サーバー・DB・エージェント・監視設定)を Ansible で構築・管理するリポジトリ。
+Zabbix 8.0 LTS の監視基盤(サーバー・DB・エージェント・監視設定)を Ansible で構築・管理するリポジトリ。
 
 - コントロールノード: humidai002(`~/zabbix-ansible` を正本として実行)
 - Zabbix サーバー: raspberrypi-zabbix(192.168.200.3)、フロントエンド http://192.168.200.3/zabbix
 - DB サーバー: raspberrypi-desktop(192.168.200.4、PostgreSQL 18)
-- バージョン: Zabbix 7.0.32(8.0 LTS リリース後に移行予定)
+- バージョン: Zabbix 8.0.0(2026-12-19 に 7.0.32 から移行。記録は docs/design/01_overview.md の 6章)
 - 初期構築用リポジトリ(RaspberryPi_script の raspi-setup)とは分けて管理する
 
 ## ディレクトリ構成

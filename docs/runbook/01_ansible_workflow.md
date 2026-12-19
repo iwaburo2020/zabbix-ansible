@@ -7,21 +7,23 @@ Zabbix の設定・監視定義を変更するときは、必ず次の手順で�
 
 ## 1. 手順
 
-| 順 | 作業 | コマンド | 確認すること |
-|---|---|---|---|
-| 1 | 現在地と状態の確認 | `pwd` → `git status --short; git log --oneline -1` | /home/pi/zabbix-ansible にいること。未コミットが無く、最新コミットに (HEAD -> main, origin/main) と表示されること |
-| 2 | 定義の修正 | 対象ファイル(roles/<ロール>/defaults/main.yml など)を編集 | - |
-| 3 | 差分の確認 | `git diff --stat` → `git diff` | 意図したファイル・行だけが変わっていること |
-| 4 | 構文の確認 | `ansible-playbook <playbook> --syntax-check` | エラーが出ないこと |
-| 5 | commit | `git add <ファイル>` → `git commit -m "<ロール名>: <変更内容>"` | - |
-| 6 | 実行 | `ansible-playbook <playbook>` | failed=0。変更した箇所が changed になること |
-| 7 | 再実行 | `ansible-playbook <playbook>`(同じコマンド) | changed=0(冪等であること) |
-| 8 | 未 push のコミットの確認 | `git log --oneline origin/main..main` | 手順5のコミットだけが表示されること |
-| 9 | push | `git push` | - |
-| 10 | 結果の確認 | Zabbix API で確認(03_api_check.md) | 定義どおりに反映されていること |
+2026-12-13 から、main に直接コミットせず、作業ごとにブランチを作る(利用者の指摘を受けた変更。手順の形は生成AIの設計)。
 
-- 手順7で changed=0 にならない場合は push しない。原因を直して手順2からやり直す
-- git add はファイルを指定して行う(`git add .` は使わない)
+| 順 | 作業 | 内容 |
+|---|---|---|
+| 1 | 現在地の確認 | `pwd`。/home/pi/zabbix-ansible 以外なら `cd ~/zabbix-ansible` |
+| 2 | ブランチの作成 | 今いるブランチが main で、コミット待ちのファイルが無く、main の先頭が想定のコミットのときだけ `git switch -c <ブランチ名>` |
+| 3 | 定義の修正 | 差分ファイルを /tmp に作り、sha256 が一致するときだけ `git apply` で適用する |
+| 4 | commit | ファイルを指定して `git commit -m "<ロール名>: <変更内容>" -- <ファイル>`(`git add .` と、ファイルを指定しない commit は使わない) |
+| 5 | ブランチの push | `git push -u origin <ブランチ名>` |
+| 6 | 構文の確認と実行(1回目) | `ansible-playbook <playbook> --syntax-check` のあと `ansible-playbook <playbook>`。実機への反映は、main へのマージの前に、ブランチの状態で行う |
+| 7 | 再実行とマージ | ブランチの中身(`git rev-parse HEAD^{tree}`)が作成した内容と一致し、再実行が changed=0・失敗なしのときだけ、`git switch main` → `git merge --no-ff <ブランチ名>` → `git push origin main` → ブランチを手元と GitHub の両方から削除 |
+| 8 | 後始末 | /tmp に作ったファイルを `rm -v` で削除し、`git --no-pager log --oneline --graph -3` と `git status -sb` で状態を表示する |
+| 9 | 結果の確認 | Zabbix API で確認(03_api_check.md) |
+
+- 手順7で changed=0 にならない場合はマージしない。main は変わらないので、原因を直してブランチに commit を足す
+- 設計書・コメントだけの変更では、手順6・7の実行を構文の確認に置き換える
+- 差分の表示を手順に入れるときは、途中で止まらない形にする(`git --no-pager …`、`--stat`)
 
 ## 2. 実行時の入力
 

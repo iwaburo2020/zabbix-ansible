@@ -348,7 +348,7 @@ nas001b が再起動で止まっている約2分の間、`/` を nas001 に置�
 |---|---|
 | Rundeck のジョブ(60個) | 開始(onstart)・成功(onsuccess)・失敗(onfailure)のときに、通知プラグイン `ZabbixSenderNotification` を呼ぶ。定義は `vars/rundeck_jobs.yml` の `rundeck_job_notification` の1か所で、`rundeck_jobs.yml` が登録のときに全ジョブへ付ける(ジョブごとには書かない) |
 | 通知プラグイン | raspberrypi-desktop の `/var/lib/rundeck/libext/ZabbixSenderNotification.groovy`(リポジトリの `files/ZabbixSenderNotification.groovy`。Rundeck 公式の Groovy 製プラグインの形式)。`/usr/bin/zabbix_sender` を呼んで値を送る |
-| 送信コマンド | raspberrypi-desktop の `zabbix-sender` 7.0.32(エージェントと同じ Zabbix 公式リポジトリ)。送り先は Zabbix サーバー 192.168.200.3 の 10051 番。API のトークンは使わない |
+| 送信コマンド | raspberrypi-desktop の `zabbix-sender` 8.0.0(2026-12-19 に 7.0.32 から更新。エージェントと同じ Zabbix 公式リポジトリ)。送り先は Zabbix サーバー 192.168.200.3 の 10051 番。API のトークンは使わない |
 | Zabbix 側 | 独自テンプレート Role-Rundeck を raspberrypi-desktop にリンク(03_groups_templates.md)。項目は Zabbix トラッパー、文字列、履歴 90日 |
 
 | 項目名(キー) | 受け取る内容 | 障害 |
@@ -450,3 +450,10 @@ nas001b が再起動で止まっている約2分の間、`/` を nas001 に置�
 
 - 変更前の条件で記録された障害(11:52〜12:23)は、条件の削除に伴って Zabbix から消える(Zabbix 7.0 のソースで確認。削除した条件の障害の記録は、Zabbix が後から自動で消す)。内容は 11.4・11.5 に残している
 - 実際のジョブの失敗での動きは未確認(適用後に失敗したジョブが無いため)。確認したのは試験用のジョブの失敗だけ
+
+### 11.8 Zabbix 8.0 での確認(2026-12-19)
+
+- Zabbix サーバーを 8.0.0 に更新したあと(zabbix-sender は 7.0.32 のまま)、10:59 の `gps/system-restart-hourly-59` で「Rundeck job running」が 10:59:00 に発生し、解決した
+- zabbix-sender を 8.0.0 に更新したあと、試験用のジョブ(`rundeck_zabbix_notify_test.yml`)で、11:36:18 に running が発生・解決、11:36:21 に「Rundeck job failed: test/notify-test」(軽度の障害)が発生、11:36:28 の2回目の開始で running が発生、成功で running と failed の両方が解決した。障害の条件(11.2)は 8.0 でも同じ動きをする
+- 開始・終了の一覧は、ダッシュボードの「Rundeck ジョブの履歴」で見られる(04_monitoring.md の 5.2)
+- 実際のジョブの失敗での動きは、引き続き未確認(失敗したジョブが無いため)
