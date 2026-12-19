@@ -4,6 +4,7 @@ ansible_user: user
 ansible_shell_type: cmd
 ansible_become: false
 
-# Linux のホストに導入したものと同じバージョン(zabbix-agent2 7.0.31)
-zabbix_agent_win_version: "7.0.31"
-zabbix_agent_win_msi_url: "https://cdn.zabbix.com/zabbix/binaries/stable/7.0/{{ zabbix_agent_win_version }}/zabbix_agent2-{{ zabbix_agent_win_version }}-windows-amd64-openssl.msi"
+# Linux のホストと同じバージョン(zabbix-agent2 8.0.0。2026-12-19 に 7.0.31 から変更)
+# 値を変えて zabbix_agent_windows.yml を実行すると、新しい版の MSI が取得され、導入済みの版が置き換えられる
+zabbix_agent_win_version: "8.0.0"
+zabbix_agent_win_msi_url: "https://cdn.zabbix.com/zabbix/binaries/stable/8.0/{{ zabbix_agent_win_version }}/zabbix_agent2-{{ zabbix_agent_win_version }}-windows-amd64-openssl.msi"

@@ -24,16 +24,25 @@
   ansible.builtin.command: dnf clean all
   when: zabbix_release_install is changed
 
-# zabbix.repo の [zabbix] の gpgkey と同じ鍵(zabbix-agent2 の署名検証に使う)
+# zabbix.repo の [zabbix] の gpgkey と同じ鍵(zabbix-agent2 の署名検証に使う)。鍵のファイルがある場合だけ取り込む
+- name: Zabbix の GPG 鍵のファイルの有無
+  ansible.builtin.stat:
+    path: /etc/pki/rpm-gpg/RPM-GPG-KEY-ZABBIX-B5333005
+  register: zabbix_gpg_key_file
+
 - name: Zabbix の GPG 鍵取り込み
   ansible.builtin.rpm_key:
     key: /etc/pki/rpm-gpg/RPM-GPG-KEY-ZABBIX-B5333005
     state: present
+  when: zabbix_gpg_key_file.stat.exists
 
-- name: Zabbixエージェント2 導入
+# state: latest = 未導入なら導入し、導入済みならリポジトリにある最新版へ更新する(7.0 → 8.0 の更新に使用)
+# 変更済みの /etc/zabbix/zabbix_agent2.conf は rpm の仕組みで今の内容が残る(新しい版の内容は .rpmnew として置かれる)
+- name: Zabbixエージェント2 導入・更新
   ansible.builtin.dnf:
     name: zabbix-agent2
-    state: present
+    state: latest
+  notify: Zabbixエージェント2 再起動
 
 # ログ監視で /var/log/messages・/var/log/syslog を読むため(ほかのホストと同じ root:adm 0640、zabbix は adm に所属)
 # logrotate(create、属性指定なし)は元ファイルの権限を引き継ぐため、rsyslog・logrotate の設定は変更しない
@@ -89,3 +98,12 @@
     name: zabbix-agent2
     state: started
     enabled: true
+
+- name: 導入した版を取得
+  ansible.builtin.command: rpm -q zabbix-release zabbix-agent2
+  register: zabbix_agent_ver
+  changed_when: false
+
+- name: 導入した版を表示
+  ansible.builtin.debug:
+    msg: "{{ zabbix_agent_ver.stdout_lines }}"

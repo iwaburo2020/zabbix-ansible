@@ -2,7 +2,6 @@
 # エージェント導入対象のうち AlmaLinux 9 のホスト共通
 ansible_user: almalinux
 
-# Zabbix公式リポジトリ(7.0 LTS / AlmaLinux 9)
-# zabbix-release は noarch で、x86_64 のディレクトリにのみ置かれている(aarch64 のディレクトリには無い)
-# 導入される zabbix.repo は $basearch を参照するため、aarch64 のパッケージが使われる
-zabbix_release_url: "https://repo.zabbix.com/zabbix/7.0/alma/9/x86_64/zabbix-release-latest-7.0.el9.noarch.rpm"
+# Zabbix 公式リポジトリ(8.0 LTS / AlmaLinux 9)のリポジトリ定義のパッケージ(2026-12-19 に 7.0 から変更)
+# zabbix-release は noarch のディレクトリに置かれている。導入されるリポジトリ定義は $basearch を参照するため、aarch64 のパッケージが使われる
+zabbix_release_url: "https://repo.zabbix.com/zabbix/8.0/release/alma/9/noarch/zabbix-release-latest-8.0.el9.noarch.rpm"
