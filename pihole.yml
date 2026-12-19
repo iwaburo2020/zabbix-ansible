@@ -1,0 +1,66 @@
+---
+# cache001b の Pi-hole(広告ドメインのブロック)の設定を、設計書 docs/design/07_pihole.md の内容に保つ
+# Pi-hole 本体の導入は手作業(手順は 07_pihole.md の 3章)。この playbook は導入をしない
+- name: Pi-hole の設定(cache001b)
+  hosts: cache001b
+  become: true
+  vars:
+    # key: 設定項目、value: 設定する値、want: 読み取った表示から取り出した語の並び(比較用)
+    pihole_settings:
+      - { key: dns.port, value: "53", want: ["53"] }
+      - { key: dns.upstreams, value: '["127.0.0.1#5335"]', want: ["127.0.0.1#5335"] }
+      - { key: dns.rateLimit.count, value: "0", want: ["0"] }
+      - { key: dns.rateLimit.interval, value: "0", want: ["0"] }
+      - { key: ntp.ipv4.active, value: "false", want: ["false"] }
+      - { key: ntp.ipv6.active, value: "false", want: ["false"] }
+      - { key: ntp.sync.active, value: "false", want: ["false"] }
+  tasks:
+    - name: unbound の待ち受けポートを 5335 にする追加ファイル
+      ansible.builtin.copy:
+        dest: /etc/unbound/unbound.conf.d/zz-pihole-port.conf
+        content: "server:\n    port: 5335\n"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: unbound 再起動
+
+    - name: Pi-hole が導入済みかの確認
+      ansible.builtin.stat:
+        path: /usr/bin/pihole-FTL
+      register: pihole_bin
+
+    - name: 未導入の場合は止める(導入は docs/design/07_pihole.md の 3章)
+      ansible.builtin.assert:
+        that: pihole_bin.stat.exists
+        fail_msg: "Pi-hole が導入されていない。docs/design/07_pihole.md の 3章の手順で導入する"
+        quiet: true
+
+    - name: Pi-hole の現在の設定値の読み取り
+      ansible.builtin.command: "pihole-FTL --config {{ item.key }}"
+      loop: "{{ pihole_settings }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: pihole_now
+      changed_when: false
+      check_mode: false
+
+    - name: Pi-hole の設定値の変更(読み取った値が異なる項目だけ)
+      ansible.builtin.command:
+        argv: ["pihole-FTL", "--config", "{{ item.item.key }}", "{{ item.item.value }}"]
+      loop: "{{ pihole_now.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+      when: (item.stdout | regex_replace('\x1b\[[0-9;]*m', '') | regex_findall('[A-Za-z0-9.#]+')) != item.item.want
+      changed_when: true
+      notify: pihole-FTL 再起動
+
+  handlers:
+    - name: unbound 再起動
+      ansible.builtin.systemd:
+        name: unbound
+        state: restarted
+
+    - name: pihole-FTL 再起動
+      ansible.builtin.systemd:
+        name: pihole-FTL
+        state: restarted
