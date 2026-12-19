@@ -1306,3 +1306,24 @@ rundeck_jobs:
       strategy: node-first
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/system_restart.sh | sudo tee /var/log/system_restart2.log > /dev/null"
+
+  - name: pihole-update-1st-0305
+    group: pihole
+    uuid: 1afabb65-410d-466b-84f8-21863d640c42
+    description: "Pi-hole update (pihole -up), 1st day of month 03:05"
+    loglevel: INFO
+    executionEnabled: true
+    scheduleEnabled: true
+    schedule:
+      crontab: "0 5 3 1 * ? *"
+    nodefilters:
+      filter: "name: cache001b"
+      dispatch:
+        threadcount: "1"
+        keepgoing: true
+    nodesSelectedByDefault: true
+    sequence:
+      keepgoing: false
+      strategy: node-first
+      commands:
+        - exec: "sudo /usr/local/bin/pihole -up > /dev/null"
