@@ -1,0 +1,19 @@
+---
+# Zabbix API の接続先(inventory の zabbix_server = raspberrypi-zabbix)
+# API トークンはリポジトリに含めず、humidai002 の ~/.zabbix_api_token(権限 600)から読み込む
+zabbix_autorestart_api_url: "http://{{ hostvars['raspberrypi-zabbix'].ansible_host }}/zabbix/api_jsonrpc.php"
+zabbix_autorestart_api_token: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') + '/.zabbix_api_token') }}"
+
+# エージェントに実行させるコマンド(ユニット名の前まで)。sudo -n は、パスワードを求められたら待たずに失敗する指定
+zabbix_autorestart_command: "sudo -n /usr/bin/systemctl restart"
+# sudo で許可するコマンド(ユニット名の前まで)。zabbix_autorestart_command の sudo -n の後ろと同じにする
+zabbix_autorestart_sudo_command: "/usr/bin/systemctl restart"
+
+# エージェントの追加の設定ファイル(/etc/zabbix/zabbix_agent2.conf の Include=/etc/zabbix/zabbix_agent2.d/*.conf で読み込まれる)
+zabbix_autorestart_agent_conf: /etc/zabbix/zabbix_agent2.d/autorestart.conf
+# zabbix ユーザーの sudo の規則
+zabbix_autorestart_sudoers: /etc/sudoers.d/zabbix-autorestart
+
+# アクション
+zabbix_autorestart_esc_period: 1h          # 既定の実行ステップの間隔(実行は1回だけなので使われない。API の必須項目)
+zabbix_autorestart_pause_suppressed: "1"   # 1 = メンテナンス期間中の障害は実行を待つ(メール通知と同じ)

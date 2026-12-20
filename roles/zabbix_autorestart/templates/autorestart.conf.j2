@@ -1,0 +1,7 @@
+# Ansible(zabbix_autorestart.yml)が配置する。手で編集しない
+# Zabbix サーバーからのコマンドの実行(system.run)は、下の AllowKey のコマンドだけを許可し、それ以外は拒否する。
+# system.run の規則を1つでも書くと、初期値の「すべて拒否」は自動では付かないため、最後の DenyKey を必ず残す
+{% for u in zabbix_autorestart_targets[inventory_hostname] %}
+AllowKey=system.run[{{ zabbix_autorestart_command }} {{ u }},*]
+{% endfor %}
+DenyKey=system.run[*]

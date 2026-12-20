@@ -1,0 +1,5 @@
+# Ansible(zabbix_autorestart.yml)が配置する。手で編集しない
+# Zabbix の自動再起動用。zabbix ユーザーに、下のコマンドだけを root として実行することを許可する
+{% for u in zabbix_autorestart_targets[inventory_hostname] %}
+zabbix ALL=(root) NOPASSWD: {{ zabbix_autorestart_sudo_command }} {{ u }}
+{% endfor %}

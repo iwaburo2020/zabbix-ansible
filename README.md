@@ -70,6 +70,7 @@ Zabbix 8.0 LTS の監視基盤(サーバー・DB・エージェント・監視�
 | docs/design/04_monitoring.md | 監視内容(ログ監視・メンテナンス期間・通知・ダッシュボード) |
 | docs/design/07_pihole.md | Pi-hole(cache001b。広告ドメインのブロック)の構成・設定・導入手順 |
 | docs/design/08_nfs_boot.md | dhcp001b・wap001b を NFS ブートに移すときの影響と、必要な変更 |
+| docs/design/09_autorestart.md | サービスの自動再起動(Zabbix の自動アクション)の目的・動き・対象・構成 |
 | docs/runbook/01_ansible_workflow.md | 定義変更の固定手順 |
 | docs/runbook/02_add_host.md | 監視対象の追加手順 |
 | docs/runbook/03_api_check.md | Zabbix API の確認方法 |

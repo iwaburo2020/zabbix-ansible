@@ -1,0 +1,8 @@
+---
+# サービスの自動再起動の対象(キーは inventory のホスト名。値は systemd のユニット名の一覧)
+#   ここに書いたユニットだけが対象になる。対象のユニットは、独自テンプレートの units で監視しているものにする
+#   (障害「Service <ユニット名> is not active」をきっかけにするため)
+#   ホストを増やすときは、zabbix_autorestart.yml の1つ目の play の hosts にも足す
+zabbix_autorestart_targets:
+  proxy001b:
+    - squid.service
