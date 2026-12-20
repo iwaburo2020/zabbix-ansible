@@ -62,6 +62,24 @@ zabbix_dashboard_tophosts:
         item: "FS [/]: Space: Used, in %"
         decimals: "1"
         thresholds: "{{ zabbix_dashboard_util_thresholds }}"
+      # NFS ブートのホスト(/ が nas001b にあり、FS [/] の項目が無い)の microSD。項目があるのは NFS ブートのホストだけ
+      - name: ディスク使用率(/boot/firmware)
+        item: "FS [/boot/firmware]: Space: Used, in %"
+        decimals: "1"
+        thresholds: "{{ zabbix_dashboard_util_thresholds }}"
+      # nas001b のデータ用のディスク(/nfs は NFS ブートのホストの / とスクリプト、/samba は共有、/nfs2/backup はバックアップ)。項目があるのは nas001b だけ
+      - name: ディスク使用率(/nfs)
+        item: "FS [/nfs]: Space: Used, in %"
+        decimals: "1"
+        thresholds: "{{ zabbix_dashboard_util_thresholds }}"
+      - name: ディスク使用率(/samba)
+        item: "FS [/samba]: Space: Used, in %"
+        decimals: "1"
+        thresholds: "{{ zabbix_dashboard_util_thresholds }}"
+      - name: ディスク使用率(/nfs2/backup)
+        item: "FS [/nfs2/backup]: Space: Used, in %"
+        decimals: "1"
+        thresholds: "{{ zabbix_dashboard_util_thresholds }}"
       - name: ディスク使用率(C:)
         item: "FS [Windows7_OS(C:)]: Space: Used, in %"
         decimals: "1"

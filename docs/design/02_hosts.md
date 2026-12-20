@@ -31,9 +31,9 @@
 | nas001b | 192.168.200.7:10050 | NAS/NFS サーバー | Raspberry Pi OS | Role/NAS | Time-timesyncd、Role-NAS | - |
 | ntp001 | 192.168.200.9:10050 | NTP サーバー#1 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | - |
 | logbackup001 | 192.168.200.10:10050 | システムログ収集サーバー | AlmaLinux | Role/Log | Time-chrony、Role-Log | {$TIME.CHRONY.UNIT}=chronyd.service |
-| ntp002 | 192.168.200.12:10050 | NTP サーバー#2 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | - |
-| ntp003 | 192.168.200.13:10050 | NTP サーバー#3 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | - |
-| ntp004 | 192.168.200.14:10050 | NTP サーバー#4 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | - |
+| ntp002 | 192.168.200.12:10050 | NTP サーバー#2 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
+| ntp003 | 192.168.200.13:10050 | NTP サーバー#3 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
+| ntp004 | 192.168.200.14:10050 | NTP サーバー#4 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
 | proxyvm001b | 192.168.200.15:10050 | プロキシサーバー(Windows10 + VMware Player) | Windows | Role/Proxy | なし(サービス監視は Windows by Zabbix agent の自動検出) | {$SERVICE.NAME.NOT_MATCHES}(標準の除外一覧に GoogleUpdater.+、LMS、BtLockerService を追加) |
 | cache001b | 192.168.200.16:10050 | DNS キャッシュサーバー | Raspberry Pi OS | Role/Cache | Time-timesyncd、Role-Cache | - |
 | proxy001b | 192.168.200.17:10050 | プロキシサーバー | Raspberry Pi OS | Role/Proxy | Time-timesyncd、Role-Proxy-Linux | - |
@@ -43,12 +43,19 @@
 | dhcp001b | 192.168.200.21:10050 | DHCP サーバー | Raspberry Pi OS | Role/DHCP | Time-timesyncd、Role-DHCP | - |
 | wap001b | 192.168.200.22:10050 | 無線 LAN アクセスポイント | Raspberry Pi OS | Role/WAP | Time-chrony、Role-WAP | - |
 | backup001 | 192.168.200.22:10060 | バックアップサーバー | Raspberry Pi OS | Role/Backup | Time-timesyncd | - |
-| web001b | 192.168.200.24:10050 | Web サーバー#1(Apache) | Raspberry Pi OS | Role/Web | Time-timesyncd、Role-Web-Apache | - |
-| web002b | 192.168.200.25:10050 | Web サーバー#2(nginx) | Raspberry Pi OS | Role/Web | Time-timesyncd、Role-Web-Nginx | - |
+| web001b | 192.168.200.24:10050 | Web サーバー#1(Apache) | Raspberry Pi OS | Role/Web | Time-timesyncd、Role-Web-Apache | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
+| web002b | 192.168.200.25:10050 | Web サーバー#2(nginx) | Raspberry Pi OS | Role/Web | Time-timesyncd、Role-Web-Nginx | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
 
 - Zabbix server: 既存ホスト「Zabbix server」を使用し、標準グループ Zabbix servers と標準テンプレート Zabbix server health を残している
 - backup001: wap001b の nftables で 192.168.250.1:10050 へ転送(zabbix_nat.yml)
 - 登録順: backup001 以外 → ICMP-backup001 テンプレート → backup001
+- nas001b のディスク(2026-12-20 に確認): /(nvme0n1p2、ext4、235G)、/nfs(sdb1、ext4、458G)、/samba(sdc1、xfs、2.8T)、/nfs2/backup(sda1、ext4、293G)。4つとも標準テンプレートの自動検出の対象で、項目「FS [<マウント位置>]: Space: Used, in %」があり、80% で警告、90% で軽度の障害になる。Global view の「サーバー・NW機器の状態」の表に、/nfs・/samba・/nfs2/backup の列を加えた(利用者の指示)
+- NFS ブートのホスト(ntp002、ntp003、ntp004、web001b、web002b)のホストマクロ(2026-12-20 に追加。監視対象を /boot/firmware にするのは利用者の案。設定値は生成AIの設計)
+  - 経緯: 標準テンプレートのファイルシステムの自動検出は NFS を対象にしないため、この5台には「FS [/]」の項目が無く、Global view の「ディスク使用率(/)」が空欄だった(生成AIは説明していなかった)
+  - / を検出させると、5台とも保存先の nas001b の /nfs(458G)の使用率になり、同じ場所を5台で重ねて監視することになる。/nfs の容量は nas001b の「FS [/nfs]」で監視しているため、/ は対象にしない
+  - 5台がそれぞれ持っているディスクは microSD の /boot/firmware(/dev/mmcblk0p1、vfat、約 510M。2026-12-20 の使用率は 15%)。{$VFS.FS.FSTYPE.MATCHES} の標準の値の末尾に vfat を足して検出させ、項目「FS [/boot/firmware]: …」を作る
+  - 80% で警告、90% で軽度の障害(標準テンプレートの値)。Global view の「サーバー・NW機器の状態」の表の列「ディスク使用率(/boot/firmware)」に出る(04_monitoring.md の 5.1)
+  - NFS ブートのホストを増やしたときは、roles/zabbix_hosts/defaults/main.yml のそのホストに macros: *nfs_boot_macros を足す。エージェントが導入済みのホストを移す場合は、「FS [/]」の項目が無効になり7日後に削除され、「FS [/boot/firmware]」の項目ができる
 
 ## 3. ネットワーク機器(3台)
 
