@@ -60,6 +60,12 @@ proxy001b で squid.service を手で止め、人が操作せずに起動し直�
 - 再起動のコマンドの実行は1回だけ
 - 判定: 設計どおり
 
-## 7. 未確認
+このときの Zabbix の通知の記録(Zabbix API の alert.get。どれも結果は成功で、エラーなし)
 
-- このときの障害と解決のメールが届いたか(2026-12-20 の時点で記録なし)
+| 時刻 | 通知 |
+|---|---|
+| 22:43:18 | 再起動のコマンドを実行 |
+| 22:43:18 | 障害のメール「[Zabbix] 障害: proxy001b Service squid.service is not active」を送信 |
+| 22:44:18 | 解決のメール「[Zabbix] 解決: proxy001b Service squid.service is not active」を送信 |
+
+- この記録で分かるのは、Zabbix がメールを送信できたところまで。受信箱に届いたかは、この記録には出ない
