@@ -1,0 +1,57 @@
+# 08. dhcp001b・wap001b を NFS ブートに移すときの影響(2026-12-20 の調査)
+
+移行の予定は無い(2026-12-19 の利用者の方針)。移すときに必要になる変更を記録する。調査は生成AIが行い、実機の読み取りは利用者が実行した。実機は変更していない。
+
+対象にした範囲: Zabbix エージェントが導入済みの状態で移すことによる影響と、Ansible・Rundeck の接続設定。nas001b の停止・再起動に連動して止まること、サーバー上のサービスが動くことは、利用者が認識済みのため対象にしていない。
+
+## 1. 結論
+
+| 項目 | 影響 | 必要な変更 |
+|---|---|---|
+| Ansible の SSH 接続設定 | なし | なし |
+| Rundeck の SSH 接続設定 | なし | なし |
+| Zabbix のホスト登録・エージェントの設定 | なし | なし |
+| ログ監視(/var/log/syslog の読み取り) | dhcp001b は、移行直後から読めなくなる | dhcp001b を移す前に、nas001b に uid 106 のユーザーを追加(3章) |
+| ディスク使用率 | 「FS [/]」の項目が無効になり、7日後に履歴ごと削除される | ホストマクロを付けて /boot/firmware を監視する(4章) |
+| メンテナンス期間 | nas001b の再起動の時間帯の対象に入っていない | 対象に追加(5章) |
+| Rundeck のバックアップのジョブ | 自分自身でバックアップするジョブのまま | 既存の5台と同じ形への切り替え(6章) |
+
+## 2. SSH 接続(変更は不要)
+
+- Ansible の接続先の定義は、host_vars の IP アドレス(dhcp001b は 192.168.200.21、wap001b は 192.168.200.22)とユーザー pi だけ。NFS ブートの既存の5台(ntp002、ntp003、ntp004、web001b、web002b)の host_vars にも、IP アドレス以外の接続設定は無い
+- 条件: IP アドレスが変わらないこと、移行後の / に今の /etc/ssh のホスト鍵と /home/pi/.ssh/authorized_keys が引き継がれること。ホスト鍵が変わった場合だけ、humidai002 の known_hosts の該当行の削除が要る
+- Rundeck のノードの定義は inventory から作っている。Rundeck 用の公開鍵は /home/pi/.ssh/authorized_keys にあり、/ と一緒に移る。Rundeck はホスト鍵を照合しない設定(接続プラグイン sshj-ssh の初期値。プロジェクトの定義で有効にしていない)
+
+## 3. ログ監視と zabbix ユーザーの uid
+
+- nas001b の NFS サーバーは、接続元のユーザーの所属グループを nas001b 自身の /etc/passwd・/etc/group で判定する(zabbix_nfs.yml の説明)。NFS ブートのホストの zabbix ユーザーと同じ uid のユーザーが nas001b にあり、adm に所属していないと、エージェントは /var/log/syslog を読めない
+- 既存の5台は、移行後にエージェントを導入し、そのときに対応している。dhcp001b・wap001b はエージェントが動いたまま移るので、移す前に対応しておく
+- 2026-12-20 の読み取り
+
+| ホスト | zabbix の uid | nas001b の同じ uid のユーザー | 判定 |
+|---|---|---|---|
+| wap001b | 105 | zabbix105(adm に所属) | 変更は不要 |
+| dhcp001b | 106 | なし(nas001b で 106 は未使用) | 追加が要る |
+| nas001b | 104 | - | - |
+
+- dhcp001b を移す前に行うこと: roles/zabbix_nfs/defaults/main.yml の zabbix_nfs_uids に 106 を加え、playbook zabbix_nfs.yml を実行する(nas001b にユーザー zabbix106 ができる)
+
+## 4. ディスク使用率
+
+- 標準テンプレートのファイルシステムの自動検出は NFS を対象にしない。移行後、1時間以内に / が検出されなくなり、「FS [/]」の項目と障害の条件はすぐに無効になり、7日後に履歴ごと削除される(Zabbix の初期値)。障害は出ない
+- 移すときに行うこと: roles/zabbix_hosts/defaults/main.yml の2台に `macros: *nfs_boot_macros` を足し、playbook zabbix_hosts.yml を実行する。microSD の /boot/firmware の項目ができ、Global view の「ディスク使用率(/boot/firmware)」に値が出る(02_hosts.md の 2章)
+- / の保存先(nas001b の /nfs)の容量は、nas001b の「FS [/nfs]」で監視している
+- microSD を取り外す場合は、microSD のディスクの項目(読み書きの量など)も同じ流れで無効・削除になる
+- nas001b には、/nfs/dhcp001・/nfs/wap001 の空のディレクトリがある
+
+## 5. メンテナンス期間
+
+- nas001b の再起動の時間帯(reboot-sun-1st-0027。日曜・毎月1日 0:27 から 25分)の対象は、nas001b と既存の5台。移したホストを対象に加える(roles/zabbix_maintenance/defaults/main.yml)
+- wap001b を移す場合は、wap001b を経由して監視している backup001 も、同じ時間帯の対象に加える
+- 2台の今の定期再起動の時間帯(dhcp001b は 3:57 から、wap001b は 23:27 から・23:57 から)は変わらない
+
+## 6. Rundeck のジョブ
+
+- パッケージ更新と再起動のジョブは、変更不要
+- バックアップは、今は2台が自分自身で実行している(`backup-1st-0100` に wap001b、`backup-1st-0500` に dhcp001b)。既存の5台にはこの形のジョブが無く、backup001 上の `backup_file_nfs.sh <ホスト>` で取得している(`backup-nfs-<ホスト>-1st-<時刻>`)
+- 移すときは、2台も同じ形に切り替える(vars/rundeck_jobs.yml)。`backup_file_nfs.sh` の中身はリポジトリに無く、2台を引数に取れるかは未確認
