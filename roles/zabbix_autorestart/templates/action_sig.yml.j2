@@ -1,0 +1,21 @@
+{#- アクション a(action.get の結果、または登録する定義)から、比較に使う項目だけを取り出す。値はすべて文字列にする -#}
+name: {{ a.name | to_json }}
+eventsource: {{ a.eventsource | string | to_json }}
+status: {{ a.status | string | to_json }}
+esc_period: {{ a.esc_period | string | to_json }}
+pause_suppressed: {{ a.pause_suppressed | string | to_json }}
+notify_if_canceled: {{ a.notify_if_canceled | string | to_json }}
+evaltype: {{ a.filter.evaltype | string | to_json }}
+conditions:
+{% for s in a.filter.conditions | map(attribute='conditiontype') | map('string') | zip(a.filter.conditions | map(attribute='operator') | map('string'), a.filter.conditions | map(attribute='value') | map('string')) | map('join', '|') | sort %}
+  - {{ s | to_json }}
+{% endfor %}
+operations:
+{% for o in a.operations %}
+  - {{ ((o.operationtype | string) ~ '|' ~ (o.esc_step_from | string) ~ '|' ~ (o.esc_step_to | string) ~ '|' ~ (o.esc_period | string)
+        ~ '|' ~ (o.opcommand.scriptid | default('') | string)
+        ~ '|' ~ (o.opcommand_hst | default([]) | map(attribute='hostid') | map('string') | sort | join(','))
+        ~ '|' ~ (o.opcommand_grp | default([]) | map(attribute='groupid') | map('string') | sort | join(','))) | to_json }}
+{% endfor %}
+recovery_operations: {{ a.recovery_operations | default([]) | length }}
+update_operations: {{ a.update_operations | default([]) | length }}

@@ -1,0 +1,56 @@
+---
+# 対象のホストのエージェントに、再起動のコマンドだけを許可する(既存の設定ファイルは編集しない)
+
+- name: zabbix の sudo の規則を配置(visudo で構文検査してから配置)
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: "{{ zabbix_autorestart_sudoers }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: エージェントの設定を配置して反映(起動しなかった場合は、配置したファイルを外して元に戻す)
+  block:
+    - name: エージェントの追加の設定ファイルを配置
+      ansible.builtin.template:
+        src: autorestart.conf.j2
+        dest: "{{ zabbix_autorestart_agent_conf }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: zabbix_autorestart_conf_result
+
+    - name: エージェントを再起動して設定を反映(設定ファイルを変更したときだけ)
+      ansible.builtin.systemd_service:
+        name: zabbix-agent2
+        state: restarted
+      when: zabbix_autorestart_conf_result is changed
+
+    - name: エージェントの起動を待つ
+      ansible.builtin.wait_for:
+        port: 10050
+        timeout: 30
+
+    - name: エージェントの状態を取得
+      ansible.builtin.command: systemctl is-active zabbix-agent2
+      register: zabbix_autorestart_agent_state
+      changed_when: false
+  rescue:
+    - name: 追加の設定ファイルを外す
+      ansible.builtin.file:
+        path: "{{ zabbix_autorestart_agent_conf }}"
+        state: absent
+
+    - name: エージェントを元の設定で起動し直す
+      ansible.builtin.systemd_service:
+        name: zabbix-agent2
+        state: restarted
+
+    - name: 失敗として終了
+      ansible.builtin.fail:
+        msg: "エージェントが追加の設定で起動しなかったため、{{ zabbix_autorestart_agent_conf }} を外して元に戻した"
+
+- name: 許可したコマンドを表示
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }}: zabbix-agent2={{ zabbix_autorestart_agent_state.stdout }} 許可={{ zabbix_autorestart_targets[inventory_hostname] | map('regex_replace', '^', zabbix_autorestart_command ~ ' ') | list }}"

@@ -1,0 +1,29 @@
+---
+# サービスの自動再起動(docs/design/09_autorestart.md)
+#   1つ目の play: 対象のホストのエージェントに、再起動のコマンドだけを許可する
+#   2つ目の play: Zabbix に、スクリプトとアクションを登録する(Zabbix API 経由)
+# 対象は vars/zabbix_autorestart.yml。ホストを増やすときは、1つ目の play の hosts にも足す
+
+- name: zabbix_autorestart(エージェント)
+  hosts: proxy001b
+  gather_facts: false
+  vars_files:
+    - vars/zabbix_autorestart.yml
+  tasks:
+    - name: エージェントの設定
+      ansible.builtin.include_role:
+        name: zabbix_autorestart
+        tasks_from: agent.yml
+
+- name: zabbix_autorestart(Zabbix API)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - vars/zabbix_autorestart.yml
+  tasks:
+    - name: スクリプトとアクションの登録
+      ansible.builtin.include_role:
+        name: zabbix_autorestart
+        tasks_from: api.yml

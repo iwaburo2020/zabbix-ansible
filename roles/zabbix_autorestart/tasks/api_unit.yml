@@ -1,0 +1,182 @@
+---
+# 1組(zabbix_autorestart_pair.host のホストの zabbix_autorestart_pair.unit)を登録する
+#   スクリプト: エージェントに再起動のコマンドを実行させる(アクションの実行内容として使う)
+#   アクション: そのホストの障害「Service <ユニット名> is not active」が発生したら、スクリプトを1回だけ実行する
+
+- name: "名前を決める {{ zabbix_autorestart_pair.host }} {{ zabbix_autorestart_pair.unit }}"
+  ansible.builtin.set_fact:
+    zabbix_autorestart_script_name: "Restart {{ zabbix_autorestart_pair.unit }}"
+    zabbix_autorestart_action_name: "自動再起動 {{ zabbix_autorestart_pair.host }} {{ zabbix_autorestart_pair.unit }}"
+    zabbix_autorestart_script_command: "{{ zabbix_autorestart_command }} {{ zabbix_autorestart_pair.unit }}"
+    zabbix_autorestart_event_name: "Service {{ zabbix_autorestart_pair.unit }} is not active"
+
+- name: "ホスト取得 {{ zabbix_autorestart_pair.host }}"
+  ansible.builtin.uri:
+    url: "{{ zabbix_autorestart_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_autorestart_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: host.get
+      params:
+        output: [hostid, host]
+        filter:
+          host: "{{ zabbix_autorestart_pair.host }}"
+      id: 1
+  register: zabbix_autorestart_host_get
+  failed_when: >-
+    zabbix_autorestart_host_get.json is not defined or zabbix_autorestart_host_get.json.error is defined
+    or zabbix_autorestart_host_get.json.result | length != 1
+
+# ---------- スクリプト ----------
+- name: "スクリプト取得 {{ zabbix_autorestart_script_name }}"
+  ansible.builtin.uri:
+    url: "{{ zabbix_autorestart_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_autorestart_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: script.get
+      params:
+        output: extend
+        filter:
+          name: "{{ zabbix_autorestart_script_name }}"
+      id: 1
+  register: zabbix_autorestart_script_get
+  failed_when: zabbix_autorestart_script_get.json is not defined or zabbix_autorestart_script_get.json.error is defined
+
+- name: "スクリプト比較 {{ zabbix_autorestart_script_name }}"
+  ansible.builtin.set_fact:
+    zabbix_autorestart_script_want: "{{ zabbix_autorestart_script_def }}"
+    zabbix_autorestart_script_exists: "{{ zabbix_autorestart_script_cur | length > 0 }}"
+    zabbix_autorestart_script_same: >-
+      {{ zabbix_autorestart_script_cur | length > 0
+         and (zabbix_autorestart_script_def.keys() | map('extract', zabbix_autorestart_script_cur[0]) | map('string') | list)
+             == (zabbix_autorestart_script_def.values() | map('string') | list) }}
+  vars:
+    zabbix_autorestart_script_cur: "{{ zabbix_autorestart_script_get.json.result }}"
+    zabbix_autorestart_script_def:
+      name: "{{ zabbix_autorestart_script_name }}"
+      type: "0"          # 0 = スクリプト(コマンド)
+      scope: "1"         # 1 = アクションの実行内容
+      execute_on: "0"    # 0 = Zabbix エージェントで実行
+      command: "{{ zabbix_autorestart_script_command }}"
+      groupid: "0"       # 0 = すべてのホストグループ
+      description: "自動再起動用(zabbix-ansible の zabbix_autorestart.yml が登録)"
+
+- name: "スクリプト登録 {{ zabbix_autorestart_script_name }}"
+  ansible.builtin.uri:
+    url: "{{ zabbix_autorestart_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_autorestart_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "{{ 'script.update' if zabbix_autorestart_script_exists else 'script.create' }}"
+      params: >-
+        {{ (zabbix_autorestart_script_want | combine({'scriptid': zabbix_autorestart_script_get.json.result[0].scriptid}))
+           if zabbix_autorestart_script_exists else zabbix_autorestart_script_want }}
+      id: 1
+  register: zabbix_autorestart_script_set
+  when: not zabbix_autorestart_script_same
+  changed_when: true
+  failed_when: zabbix_autorestart_script_set.json is not defined or zabbix_autorestart_script_set.json.error is defined
+
+- name: "スクリプトの ID {{ zabbix_autorestart_script_name }}"
+  ansible.builtin.set_fact:
+    zabbix_autorestart_scriptid: >-
+      {{ zabbix_autorestart_script_get.json.result[0].scriptid if zabbix_autorestart_script_exists
+         else zabbix_autorestart_script_set.json.result.scriptids[0] }}
+
+# ---------- アクション ----------
+- name: "アクション取得 {{ zabbix_autorestart_action_name }}"
+  ansible.builtin.uri:
+    url: "{{ zabbix_autorestart_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_autorestart_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: action.get
+      params:
+        output: extend
+        selectFilter: extend
+        selectOperations: extend
+        selectRecoveryOperations: extend
+        selectUpdateOperations: extend
+        filter:
+          name: "{{ zabbix_autorestart_action_name }}"
+      id: 1
+  register: zabbix_autorestart_act_get
+  failed_when: zabbix_autorestart_act_get.json is not defined or zabbix_autorestart_act_get.json.error is defined
+
+- name: "アクション比較 {{ zabbix_autorestart_action_name }}"
+  ansible.builtin.set_fact:
+    zabbix_autorestart_act_want: "{{ zabbix_autorestart_act_def }}"
+    zabbix_autorestart_act_exists: "{{ zabbix_autorestart_act_cur | length > 0 }}"
+    zabbix_autorestart_act_same: >-
+      {{ zabbix_autorestart_act_cur | length > 0
+         and (lookup('ansible.builtin.template', 'action_sig.yml.j2', template_vars={'a': zabbix_autorestart_act_cur[0]}) | from_yaml)
+             == (lookup('ansible.builtin.template', 'action_sig.yml.j2', template_vars={'a': zabbix_autorestart_act_def}) | from_yaml) }}
+  vars:
+    zabbix_autorestart_act_cur: "{{ zabbix_autorestart_act_get.json.result }}"
+    zabbix_autorestart_act_def:
+      name: "{{ zabbix_autorestart_action_name }}"
+      eventsource: "0"          # 0 = トリガーの障害
+      status: "0"               # 0 = 有効
+      esc_period: "{{ zabbix_autorestart_esc_period }}"
+      pause_suppressed: "{{ zabbix_autorestart_pause_suppressed }}"
+      notify_if_canceled: "0"
+      filter:
+        evaltype: "1"           # 1 = すべての条件を満たす(AND)
+        conditions:
+          - conditiontype: "1"  # 1 = ホスト
+            operator: "0"       # 0 = 等しい
+            value: "{{ zabbix_autorestart_host_get.json.result[0].hostid }}"
+          - conditiontype: "3"  # 3 = 障害名
+            operator: "2"       # 2 = 含む
+            value: "{{ zabbix_autorestart_event_name }}"
+      operations:
+        - operationtype: "1"    # 1 = スクリプト(コマンド)を実行する
+          esc_period: "0"
+          esc_step_from: "1"    # 1回目のステップだけで実行する(繰り返さない)
+          esc_step_to: "1"
+          opcommand:
+            scriptid: "{{ zabbix_autorestart_scriptid }}"
+          opcommand_hst:
+            - hostid: "0"       # 0 = 障害が発生したホスト
+
+- name: "アクション登録 {{ zabbix_autorestart_action_name }}"
+  ansible.builtin.uri:
+    url: "{{ zabbix_autorestart_api_url }}"
+    method: POST
+    use_proxy: false
+    headers:
+      Authorization: "Bearer {{ zabbix_autorestart_api_token }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "{{ 'action.update' if zabbix_autorestart_act_exists else 'action.create' }}"
+      params: >-
+        {{ (zabbix_autorestart_act_want | dict2items | rejectattr('key', 'equalto', 'eventsource') | items2dict
+            | combine({'actionid': zabbix_autorestart_act_get.json.result[0].actionid, 'recovery_operations': [], 'update_operations': []}))
+           if zabbix_autorestart_act_exists else zabbix_autorestart_act_want }}
+      id: 1
+  register: zabbix_autorestart_act_set
+  when: not zabbix_autorestart_act_same
+  changed_when: true
+  failed_when: zabbix_autorestart_act_set.json is not defined or zabbix_autorestart_act_set.json.error is defined
+
+- name: "登録結果の表示 {{ zabbix_autorestart_action_name }}"
+  ansible.builtin.debug:
+    msg: "アクション={{ zabbix_autorestart_action_name }} 条件=ホスト {{ zabbix_autorestart_pair.host }}・障害名に「{{ zabbix_autorestart_event_name }}」を含む 実行={{ zabbix_autorestart_script_command }} スクリプトの変更={{ not zabbix_autorestart_script_same }} アクションの変更={{ not zabbix_autorestart_act_same }}"

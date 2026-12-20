@@ -1,0 +1,18 @@
+---
+# Zabbix に、対象(ホストとユニットの組)ごとのスクリプトとアクションを登録する(内容が同じ場合は変更しない)
+
+- name: ホストとユニットの組ごとに登録
+  ansible.builtin.include_tasks: api_unit.yml
+  loop: "{{ zabbix_autorestart_pairs }}"
+  loop_control:
+    loop_var: zabbix_autorestart_pair
+    label: "{{ zabbix_autorestart_pair.host }} {{ zabbix_autorestart_pair.unit }}"
+  vars:
+    zabbix_autorestart_pairs: >-
+      {%- set r = [] -%}
+      {%- for h, units in zabbix_autorestart_targets.items() -%}
+      {%- for u in units -%}
+      {%- set _ = r.append({'host': h, 'unit': u}) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ r }}
