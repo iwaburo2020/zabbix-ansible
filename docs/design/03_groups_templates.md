@@ -41,6 +41,7 @@
 | Base-Windows | ログ(Active) | イベントログ System、Application | - |
 | Time-chrony | ユニット(Passive) | {$TIME.CHRONY.UNIT} | {$TIME.CHRONY.UNIT}=chrony.service |
 | Time-timesyncd | ユニット(Passive) | systemd-timesyncd.service | - |
+| Base-rc-local | ユニット(Passive) | rc-local.service(起動時の /etc/rc.local の失敗を検知する。2026-12-26 に追加。リンク先は docs/design/09_autorestart.md の 2.1) | - |
 | Role-Zabbix | ユニット(Passive) | zabbix-server.service、apache2.service | - |
 | Role-DB | ユニット(Passive) | postgresql@18-main.service | - |
 | Role-NAS | ユニット(Passive) | smbd.service、nmbd.service、nfs-mountd.service、nfs-server.service | - |

@@ -28,23 +28,23 @@
 |---|---|---|---|---|---|---|
 | Zabbix server(raspberrypi-zabbix) | 127.0.0.1:10050 | Zabbix サーバー | Raspberry Pi OS | Zabbix servers、Role/Zabbix | Zabbix server health、Time-chrony、Role-Zabbix | - |
 | raspberrypi-desktop | 192.168.200.4:10050 | Zabbix DB | Ubuntu | Role/DB | Time-timesyncd、Role-DB、Role-Rundeck | - |
-| nas001b | 192.168.200.7:10050 | NAS/NFS サーバー | Raspberry Pi OS | Role/NAS | Time-timesyncd、Role-NAS | - |
+| nas001b | 192.168.200.7:10050 | NAS/NFS サーバー | Raspberry Pi OS | Role/NAS | Time-timesyncd、Base-rc-local、Role-NAS | - |
 | ntp001 | 192.168.200.9:10050 | NTP サーバー#1 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | - |
 | logbackup001 | 192.168.200.10:10050 | システムログ収集サーバー | AlmaLinux | Role/Log | Time-chrony、Role-Log | {$TIME.CHRONY.UNIT}=chronyd.service |
 | ntp002 | 192.168.200.12:10050 | NTP サーバー#2 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
 | ntp003 | 192.168.200.13:10050 | NTP サーバー#3 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
 | ntp004 | 192.168.200.14:10050 | NTP サーバー#4 | Raspberry Pi OS | Role/NTP | Time-chrony、Role-NTP | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
 | proxyvm001b | 192.168.200.15:10050 | プロキシサーバー(Windows10 + VMware Player) | Windows | Role/Proxy | なし(サービス監視は Windows by Zabbix agent の自動検出) | {$SERVICE.NAME.NOT_MATCHES}(標準の除外一覧に GoogleUpdater.+、LMS、BtLockerService を追加) |
-| cache001b | 192.168.200.16:10050 | DNS キャッシュサーバー | Raspberry Pi OS | Role/Cache | Time-timesyncd、Role-Cache | - |
-| proxy001b | 192.168.200.17:10050 | プロキシサーバー | Raspberry Pi OS | Role/Proxy | Time-timesyncd、Role-Proxy-Linux | - |
-| dns001b | 192.168.200.18:10050 | DNS サーバー#1 | Raspberry Pi OS | Role/DNS | Time-timesyncd、Role-DNS | - |
-| dns002b | 192.168.200.19:10050 | DNS サーバー#2 | Raspberry Pi OS | Role/DNS | Time-timesyncd、Role-DNS | - |
+| cache001b | 192.168.200.16:10050 | DNS キャッシュサーバー | Raspberry Pi OS | Role/Cache | Time-timesyncd、Base-rc-local、Role-Cache | - |
+| proxy001b | 192.168.200.17:10050 | プロキシサーバー | Raspberry Pi OS | Role/Proxy | Time-timesyncd、Base-rc-local、Role-Proxy-Linux | - |
+| dns001b | 192.168.200.18:10050 | DNS サーバー#1 | Raspberry Pi OS | Role/DNS | Time-timesyncd、Base-rc-local、Role-DNS | - |
+| dns002b | 192.168.200.19:10050 | DNS サーバー#2 | Raspberry Pi OS | Role/DNS | Time-timesyncd、Base-rc-local、Role-DNS | - |
 | gps001b | 192.168.200.20:10050 | GPS モジュール接続サーバー | Raspberry Pi OS | Role/GPS | Time-chrony、Role-GPS | - |
-| dhcp001b | 192.168.200.21:10050 | DHCP サーバー | Raspberry Pi OS | Role/DHCP | Time-timesyncd、Role-DHCP | - |
+| dhcp001b | 192.168.200.21:10050 | DHCP サーバー | Raspberry Pi OS | Role/DHCP | Time-timesyncd、Base-rc-local、Role-DHCP | - |
 | wap001b | 192.168.200.22:10050 | 無線 LAN アクセスポイント | Raspberry Pi OS | Role/WAP | Time-chrony、Role-WAP | - |
-| backup001 | 192.168.200.22:10060 | バックアップサーバー | Raspberry Pi OS | Role/Backup | Time-timesyncd | - |
-| web001b | 192.168.200.24:10050 | Web サーバー#1(Apache) | Raspberry Pi OS | Role/Web | Time-timesyncd、Role-Web-Apache | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
-| web002b | 192.168.200.25:10050 | Web サーバー#2(nginx) | Raspberry Pi OS | Role/Web | Time-timesyncd、Role-Web-Nginx | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
+| backup001 | 192.168.200.22:10060 | バックアップサーバー | Raspberry Pi OS | Role/Backup | Time-timesyncd、Base-rc-local | - |
+| web001b | 192.168.200.24:10050 | Web サーバー#1(Apache) | Raspberry Pi OS | Role/Web | Time-timesyncd、Base-rc-local、Role-Web-Apache | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
+| web002b | 192.168.200.25:10050 | Web サーバー#2(nginx) | Raspberry Pi OS | Role/Web | Time-timesyncd、Base-rc-local、Role-Web-Nginx | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
 
 - Zabbix server: 既存ホスト「Zabbix server」を使用し、標準グループ Zabbix servers と標準テンプレート Zabbix server health を残している
 - backup001: wap001b の nftables で 192.168.250.1:10050 へ転送(zabbix_nat.yml)
