@@ -8,21 +8,51 @@ Zabbix の設定・監視定義を変更するときは、必ず次の手順で�
 ## 1. 手順
 
 2026-12-13 から、main に直接コミットせず、作業ごとにブランチを作る(利用者の指摘を受けた変更。手順の形は生成AIの設計)。
+2026-12-27 から、毎回同じ部分を scripts/chg.sh にまとめた(利用者の 2026-12-20 の指摘「手順が固定化・自動化されていない」を受けた変更)。
 
 | 順 | 作業 | 内容 |
 |---|---|---|
 | 1 | 現在地の確認 | `pwd`。/home/pi/zabbix-ansible 以外なら `cd ~/zabbix-ansible` |
-| 2 | ブランチの作成 | 今いるブランチが main で、コミット待ちのファイルが無く、main の先頭が想定のコミットのときだけ `git switch -c <ブランチ名>` |
-| 3 | 定義の修正 | 差分ファイルを /tmp に作り、sha256 が一致するときだけ `git apply` で適用する |
-| 4 | commit | ファイルを指定して `git commit -m "<ロール名>: <変更内容>" -- <ファイル>`(`git add .` と、ファイルを指定しない commit は使わない) |
-| 5 | ブランチの push | `git push -u origin <ブランチ名>` |
-| 6 | 構文の確認と実行(1回目) | `ansible-playbook <playbook> --syntax-check` のあと `ansible-playbook <playbook>`。実機への反映は、main へのマージの前に、ブランチの状態で行う |
-| 7 | 再実行とマージ | ブランチの中身(`git rev-parse HEAD^{tree}`)が作成した内容と一致し、再実行が changed=0・失敗なしのときだけ、`git switch main` → `git merge --no-ff <ブランチ名>` → `git push origin main` → ブランチを手元と GitHub の両方から削除 |
-| 8 | 後始末 | /tmp に作ったファイルを `rm -v` で削除し、`git --no-pager log --oneline --graph -3` と `git status -sb` で状態を表示する |
-| 9 | 結果の確認 | Zabbix API で確認(03_api_check.md) |
+| 2 | 変更ファイルの配置 | 生成AIが示す文字列(変更ファイルを gzip + base64 にして 1,850 文字ごとに分けたもの)を、`printf '%s' '<文字列>' > /tmp/<ブランチ名>.b64.<番号>` で置く |
+| 3 | 適用から実行まで | `scripts/chg.sh apply <ブランチ名> <sha256>`(1.1) |
+| 4 | 照合 | 3 の表示を生成AIが照合する |
+| 5 | 結果の記録(ある場合) | 設計書への記録は、同じブランチに 2〜4 をもう一度行ってコミットを足す(マージを1回にするため) |
+| 6 | マージと後始末 | `scripts/chg.sh finish <ブランチ名>`(1.2) |
+| 7 | 結果の確認 | Zabbix API で確認(03_api_check.md) |
 
-- 手順7で changed=0 にならない場合はマージしない。main は変わらないので、原因を直してブランチに commit を足す
-- 設計書・コメントだけの変更では、手順6・7の実行を構文の確認に置き換える
+### 1.1 scripts/chg.sh apply が行うこと
+
+上から順に行い、どれかが満たされないと `STOP_<理由>` を表示して止まる。コミットの前に止まった場合は、適用前の状態に戻す。
+
+1. 土曜 23:30〜日曜 0:05(humidai002 の定期再起動 土曜 23:59)なら開始しない
+2. /tmp/<ブランチ名>.b64.<番号> をつないで元に戻し、sha256 が引数と一致することを確かめる
+3. コミット待ちのファイルが無く、先頭が変更ファイルの想定(base)と同じことを確かめる。今いるブランチが main ならブランチを作り、<ブランチ名> ならそのブランチにコミットを足す
+4. 差分を適用する
+5. 変更ファイルに書かれた playbook の構文を検査する(`ansible-playbook <playbook> --syntax-check`)
+6. コミットし、中身(`git rev-parse HEAD^{tree}`)が変更ファイルの想定(tree)と同じことを確かめる
+7. ブランチを GitHub に送る
+8. playbook を2回ずつ実行する(実機への反映は、main へのマージの前に、ブランチの状態で行う)。画面には変更・失敗・結果の行だけを出し、全部の表示は /tmp/<ブランチ名>.<playbook>.<回>.log に残す
+9. 2回目の結果の全部の行が changed=0・unreachable=0・failed=0 のときだけ `OK_apply_done` を表示する(2回目に変更が出るなら playbook の誤り。1.2 のマージはできない)
+
+- 8・9 で止まった場合、main は変わらない。原因を直す変更ファイルで、同じブランチにもう一度 apply する
+- playbook の無い変更(設計書・コメントだけ)では、5・8・9 は行われない
+
+### 1.2 scripts/chg.sh finish が行うこと
+
+今いるブランチが <ブランチ名> で、コミット待ちが無く、apply が最後まで成功していて、GitHub のブランチと手元が同じときだけ、次を行う。
+
+1. `git switch main` → `git merge --no-ff` → `git push origin main`
+2. ブランチを手元と GitHub の両方から削除する
+3. /tmp/<ブランチ名>.* を `rm -v` で削除する
+4. `git status -sb` を表示する
+
+### 1.3 そのほか
+
+- マージせずに捨てるとき: `scripts/chg.sh abort <ブランチ名>`(main に戻り、ブランチを手元と GitHub から削除し、/tmp/<ブランチ名>.* を削除する)
+- 変更ファイルを作るとき(作成側): 変更をコミットしたブランチで `CHG_MERGE="<マージの説明>" scripts/chg.sh pack <ブランチ名> [-0] [playbook ...]`。/tmp に <ブランチ名>.chg と <ブランチ名>.b64.<番号> ができ、片数と sha256 が表示される。`-0` は前後の行を省いた差分にする(設計書の差分の片数を減らすとき)。引数付きの playbook は `"zabbix_agent.yml -l <ホスト名>"` のように1つの引数で書く
+- 変更ファイルの形: 先頭に `#chg base=`・`#chg tree=`・`#chg message=`・`#chg merge=`・`#chg playbooks=`(`;` 区切り)・`#chg zero=1` の行、続けて git の差分
+- 実行時に入力を求める playbook(2.2)は、表示を絞り込むため apply では実行できない。構文の検査だけにして、playbook は手で実行する
+- 2026-12-26 までの形との違い: 構文の検査をコミットの前に移した。作業終了時の `git --no-pager log --oneline --graph -3` をやめた(生成AIが GitHub を読んで照合する)。`git status -sb` は残した
 - 差分の表示を手順に入れるときは、途中で止まらない形にする(`git --no-pager …`、`--stat`)
 
 ## 2. 実行時の入力

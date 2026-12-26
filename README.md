@@ -21,6 +21,7 @@ Zabbix 8.0 LTS の監視基盤(サーバー・DB・エージェント・監視�
 | *.yml(ルート直下) | playbook(下表) |
 | docs/design/ | 監視設計書 |
 | docs/runbook/ | 運用手順書 |
+| scripts/chg.sh | 定義変更の固定手順(docs/runbook/01_ansible_workflow.md)をまとめて実行するスクリプト |
 
 ## playbook 一覧
 
