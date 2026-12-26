@@ -5,8 +5,21 @@
 # 対象は vars/zabbix_autorestart.yml。ホストを増やすときは、1つ目の play の hosts にも足す
 
 - name: zabbix_autorestart(エージェント)
-  hosts: proxy001b
+  hosts:
+    - proxy001b
+    - nas001b
+    - web001b
+    - web002b
+    - dns001b
+    - dns002b
+    - cache001b
+    - dhcp001b
+    - wap001b
+    - backup001
   gather_facts: false
+  # 1台でも検査・配置に失敗したら、全部のホストでそこで止め、2つ目の play(Zabbix への登録)も実行しない
+  # (エージェントが受け付けない再起動のアクションだけが Zabbix に登録された状態を作らないため)
+  any_errors_fatal: true
   vars_files:
     - vars/zabbix_autorestart.yml
   tasks:

@@ -49,7 +49,7 @@ zabbix_host_defs:
   nas001b:
     os: RaspberryPiOS
     groups: [Role/NAS]
-    templates: [Time-timesyncd, Role-NAS]
+    templates: [Time-timesyncd, Base-rc-local, Role-NAS]
   ntp001:
     os: RaspberryPiOS
     groups: [Role/NTP]
@@ -76,33 +76,33 @@ zabbix_host_defs:
   web001b:
     os: RaspberryPiOS
     groups: [Role/Web]
-    templates: [Time-timesyncd, Role-Web-Apache]
+    templates: [Time-timesyncd, Base-rc-local, Role-Web-Apache]
     macros: *nfs_boot_macros
   web002b:
     os: RaspberryPiOS
     groups: [Role/Web]
-    templates: [Time-timesyncd, Role-Web-Nginx]
+    templates: [Time-timesyncd, Base-rc-local, Role-Web-Nginx]
     macros: *nfs_boot_macros
   dns001b:
     os: RaspberryPiOS
     groups: [Role/DNS]
-    templates: [Time-timesyncd, Role-DNS]
+    templates: [Time-timesyncd, Base-rc-local, Role-DNS]
   dns002b:
     os: RaspberryPiOS
     groups: [Role/DNS]
-    templates: [Time-timesyncd, Role-DNS]
+    templates: [Time-timesyncd, Base-rc-local, Role-DNS]
   cache001b:
     os: RaspberryPiOS
     groups: [Role/Cache]
-    templates: [Time-timesyncd, Role-Cache]
+    templates: [Time-timesyncd, Base-rc-local, Role-Cache]
   dhcp001b:
     os: RaspberryPiOS
     groups: [Role/DHCP]
-    templates: [Time-timesyncd, Role-DHCP]
+    templates: [Time-timesyncd, Base-rc-local, Role-DHCP]
   proxy001b:
     os: RaspberryPiOS
     groups: [Role/Proxy]
-    templates: [Time-timesyncd, Role-Proxy-Linux]
+    templates: [Time-timesyncd, Base-rc-local, Role-Proxy-Linux]
   proxyvm001b:
     os: Windows
     groups: [Role/Proxy]
@@ -118,7 +118,7 @@ zabbix_host_defs:
   backup001:
     os: RaspberryPiOS
     groups: [Role/Backup]
-    templates: [Time-timesyncd]
+    templates: [Time-timesyncd, Base-rc-local]
     port: 10060                    # wap001b の nftables で 192.168.250.1:10050 へ転送
     icmp_template: ICMP-backup001  # 192.168.250.1 への ICMP(wap001b の ICMP 障害に依存)
   logbackup001:

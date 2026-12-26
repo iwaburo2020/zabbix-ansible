@@ -171,6 +171,10 @@ zabbix_custom_templates:
     unit_labels: {"{$TIME.CHRONY.UNIT}": chrony}
   - name: Time-timesyncd
     units: [systemd-timesyncd.service]
+  # 起動時の /etc/rc.local の失敗を検知する(2026-12-21 に追加)。
+  #   /etc/rc.local が systemd-timesyncd を起動している Raspberry Pi OS のホストにリンクする(docs/design/09_autorestart.md)
+  - name: Base-rc-local
+    units: [rc-local.service]
   - name: Role-Zabbix
     units: [zabbix-server.service, apache2.service]
   - name: Role-DB

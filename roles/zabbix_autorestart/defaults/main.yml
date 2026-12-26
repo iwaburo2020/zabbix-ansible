@@ -17,3 +17,29 @@ zabbix_autorestart_sudoers: /etc/sudoers.d/zabbix-autorestart
 # アクション
 zabbix_autorestart_esc_period: 1h          # 既定の実行ステップの間隔(実行は1回だけなので使われない。API の必須項目)
 zabbix_autorestart_pause_suppressed: "1"   # 1 = メンテナンス期間中の障害は実行を待つ(メール通知と同じ)
+
+# 起動し直す回数を増やすユニット(vars/zabbix_autorestart.yml で指定する。既定は無し=どのユニットも1回だけ)
+zabbix_autorestart_retry: {}
+
+# 配置の前の検査(tasks/agent.yml)。name=検査の内容、argv=実行するコマンド、rc=正常とする終了コード、
+#   unit=書いた場合は、そのユニットを対象にしているホストだけで検査する
+#   どれも読み取りだけで、ホストの設定は変更しない
+zabbix_autorestart_prechecks:
+  - name: "/usr/bin/systemctl と /usr/bin/sudo がある"
+    argv: [test, -x, /usr/bin/systemctl, -a, -x, /usr/bin/sudo]
+    rc: 0
+  - name: "/etc/sudoers が /etc/sudoers.d を読み込む"
+    argv: [grep, -Eq, '^[@#]includedir[[:space:]]+/etc/sudoers\.d', /etc/sudoers]
+    rc: 0
+  - name: "zabbix_agent2.conf が zabbix_agent2.d の *.conf を読み込む"
+    argv: [grep, -Eq, '^Include=/etc/zabbix/zabbix_agent2\.d/\*\.conf', /etc/zabbix/zabbix_agent2.conf]
+    rc: 0
+  # autorestart.conf 以外に AllowKey・DenyKey の行があると、規則の並びが設計と変わる。grep の終了コード 1(該当なし)を正常とする
+  - name: "autorestart.conf 以外に AllowKey・DenyKey の行が無い"
+    argv: [grep, -rEl, --exclude=autorestart.conf, '^(AllowKey|DenyKey)=', /etc/zabbix/zabbix_agent2.conf, /etc/zabbix/zabbix_agent2.d]
+    rc: 1
+  # rc-local.service の再起動は /etc/rc.local をもう一度実行する。実行できるファイルがあることを確かめる
+  - name: "/etc/rc.local が実行できる"
+    argv: [test, -x, /etc/rc.local]
+    rc: 0
+    unit: rc-local.service
