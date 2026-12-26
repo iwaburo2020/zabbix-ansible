@@ -1,7 +1,8 @@
 ---
 # 1組(zabbix_autorestart_pair.host のホストの zabbix_autorestart_pair.unit)を登録する
 #   スクリプト: エージェントに再起動のコマンドを実行させる(アクションの実行内容として使う)
-#   アクション: そのホストの障害「Service <ユニット名> is not active」が発生したら、スクリプトを1回だけ実行する
+#   アクション: そのホストの障害「Service <ユニット名> is not active」が発生したら、スクリプトを実行する
+#               (既定は1回だけ。zabbix_autorestart_retry に書いたユニットは、解決するまで決めた回数まで)
 
 - name: "名前を決める {{ zabbix_autorestart_pair.host }} {{ zabbix_autorestart_pair.unit }}"
   ansible.builtin.set_fact:
@@ -148,9 +149,11 @@
             value: "{{ zabbix_autorestart_event_name }}"
       operations:
         - operationtype: "1"    # 1 = スクリプト(コマンド)を実行する
-          esc_period: "0"
-          esc_step_from: "1"    # 1回目のステップだけで実行する(繰り返さない)
-          esc_step_to: "1"
+          # 既定は1回目のステップだけで実行する(繰り返さない)。zabbix_autorestart_retry に書いたユニットは、
+          # 障害が解決するまで、period の間隔で steps 回まで実行する
+          esc_period: "{{ (zabbix_autorestart_retry[zabbix_autorestart_pair.unit] | default({})).period | default('0') }}"
+          esc_step_from: "1"
+          esc_step_to: "{{ (zabbix_autorestart_retry[zabbix_autorestart_pair.unit] | default({})).steps | default(1) }}"
           opcommand:
             scriptid: "{{ zabbix_autorestart_scriptid }}"
           opcommand_hst:

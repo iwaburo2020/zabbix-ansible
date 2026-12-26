@@ -1,6 +1,30 @@
 ---
 # 対象のホストのエージェントに、再起動のコマンドだけを許可する(既存の設定ファイルは編集しない)
 
+- name: 配置の前の検査(満たさないホストがあれば、どのホストにも何も配置せずに失敗で終わる)
+  ansible.builtin.command:
+    argv: "{{ zabbix_autorestart_check.argv }}"
+  loop: "{{ zabbix_autorestart_prechecks }}"
+  loop_control:
+    loop_var: zabbix_autorestart_check
+    label: "{{ zabbix_autorestart_check.name }}"
+  register: zabbix_autorestart_precheck
+  when: zabbix_autorestart_check.unit is not defined or zabbix_autorestart_check.unit in zabbix_autorestart_targets[inventory_hostname]
+  changed_when: false
+  failed_when: zabbix_autorestart_precheck.rc != zabbix_autorestart_check.rc
+
+- name: /etc/rc.local の中身を読み取る(rc-local.service を対象にしているホストだけ。コメント行と空行は除く)
+  ansible.builtin.command:
+    argv: [grep, -Ev, '^[[:space:]]*(#|$)', /etc/rc.local]
+  register: zabbix_autorestart_rclocal
+  when: "'rc-local.service' in zabbix_autorestart_targets[inventory_hostname]"
+  changed_when: false
+
+- name: /etc/rc.local の中身を表示(やり直される処理の記録用)
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }}: rc.local={{ zabbix_autorestart_rclocal.stdout_lines | join(' ;; ') }}"
+  when: "'rc-local.service' in zabbix_autorestart_targets[inventory_hostname]"
+
 - name: zabbix の sudo の規則を配置(visudo で構文検査してから配置)
   ansible.builtin.template:
     src: sudoers.j2
@@ -50,6 +74,14 @@
     - name: 失敗として終了
       ansible.builtin.fail:
         msg: "エージェントが追加の設定で起動しなかったため、{{ zabbix_autorestart_agent_conf }} を外して元に戻した"
+
+- name: 配置のあとの検査(zabbix ユーザーが再起動のコマンドを sudo で実行できるかを問い合わせる。コマンドは実行しない)
+  ansible.builtin.command:
+    argv: "{{ ['sudo', '-u', 'zabbix', 'sudo', '-n', '-l'] + zabbix_autorestart_sudo_command.split() + [zabbix_autorestart_unit] }}"
+  loop: "{{ zabbix_autorestart_targets[inventory_hostname] }}"
+  loop_control:
+    loop_var: zabbix_autorestart_unit
+  changed_when: false
 
 - name: 許可したコマンドを表示
   ansible.builtin.debug:

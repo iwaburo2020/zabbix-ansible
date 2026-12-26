@@ -1,8 +1,59 @@
 ---
 # サービスの自動再起動の対象(キーは inventory のホスト名。値は systemd のユニット名の一覧)
-#   ここに書いたユニットだけが対象になる。対象のユニットは、独自テンプレートの units で監視しているものにする
+#   ここに書いたユニットだけが対象になる。対象のユニットは、独自テンプレート(Role-、Time-timesyncd、Base-rc-local)の units で監視しているものにする
 #   (障害「Service <ユニット名> is not active」をきっかけにするため)
 #   ホストを増やすときは、zabbix_autorestart.yml の1つ目の play の hosts にも足す
 zabbix_autorestart_targets:
   proxy001b:
     - squid.service
+    - systemd-timesyncd.service
+    - rc-local.service
+  nas001b:
+    - smbd.service
+    - nmbd.service
+    - nfs-mountd.service
+    - nfs-server.service
+    - systemd-timesyncd.service
+    - rc-local.service
+  web001b:
+    - apache2.service
+    - systemd-timesyncd.service
+    - rc-local.service
+  web002b:
+    - nginx.service
+    - systemd-timesyncd.service
+    - rc-local.service
+  dns001b:
+    - named.service
+    - systemd-timesyncd.service
+    - rc-local.service
+  dns002b:
+    - named.service
+    - systemd-timesyncd.service
+    - rc-local.service
+  cache001b:
+    - unbound.service        # pihole-FTL.service は対象にしない(docs/design/09_autorestart.md の 2.3)
+    - systemd-timesyncd.service
+    - rc-local.service
+  dhcp001b:
+    - kea-dhcp4-server.service
+    - kea-ctrl-agent.service
+    - isc-stork-agent.service
+    - isc-stork-server.service
+    - postgresql@17-main.service
+    - systemd-timesyncd.service
+    - rc-local.service
+  wap001b:
+    - hostapd.service
+  backup001:
+    - systemd-timesyncd.service
+    - rc-local.service
+
+# 起動し直す回数を増やすユニット(書いていないユニットは1回だけ)
+#   steps=実行する回数、period=実行の間隔。障害が解決した時点で、残りの回は実行されない
+#   rc-local.service: 起動時の /etc/rc.local は、NTP サーバーが応答しないと途中で終了する。
+#   1回のやり直しでは、NTP サーバーがまだ応答しない場合に同じ理由で失敗するため、10分おきに6回まで(約1時間)やり直す
+zabbix_autorestart_retry:
+  rc-local.service:
+    steps: 6
+    period: 10m
