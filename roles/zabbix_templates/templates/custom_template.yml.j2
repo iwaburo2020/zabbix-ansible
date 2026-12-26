@@ -25,7 +25,7 @@ zabbix_export:
 {% endif %}
       items:
 {% for f in item.logs | default([]) %}
-{% set key = 'log[' ~ f ~ ',@' ~ zabbix_log_global_regexp ~ ',,,skip]' %}
+{% set key = 'log[' ~ f ~ ',@' ~ zabbix_log_global_regexp ~ ',,,skip,,' ~ zabbix_log_maxdelay ~ ']' %}
 {% set uuid_key = 'log[' ~ f ~ ',"' ~ zabbix_log_regexp ~ '",,,skip]' %}
         - uuid: {{ uuid4(t ~ '/' ~ uuid_key) }}
           name: {{ ('Log ' ~ f) | to_json }}

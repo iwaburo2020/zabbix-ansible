@@ -18,6 +18,11 @@ zabbix_log_include: "(?i)(error|fail|crit|panic|alert|emerg|に失敗しまし�
 zabbix_eventlog_severity: "Error|Critical"
 # ログの障害は、この期間に新しい行が無ければ自動で解決する
 zabbix_log_window: 10m
+# Linux のログ監視の項目キーの maxdelay(秒)。収集がこの秒数より遅れると、エージェントは古い行を飛ばして
+# 新しい行を先に処理する(飛ばした行は Zabbix に保存されない。ホストのログファイルには残る)
+#   2026-12-26 に追加。12/20 に dns001b・dns002b で 228万行が記録され、収集が 12/25 まで遅れたため
+#   値を変えると項目のキーが変わる(項目の UUID は変わらないので、同じ項目として更新され、履歴は残る)
+zabbix_log_maxdelay: 600
 
 # ログ監視から外す行(グローバル正規表現)
 #   収集する行: zabbix_log_include に一致し、かつ zabbix_log_exclude のどれにも一致しない行
