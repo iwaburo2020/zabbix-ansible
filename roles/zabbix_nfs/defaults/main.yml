@@ -1,5 +1,18 @@
 ---
 # NFS boot ホストの zabbix の uid のうち、nas001b に存在しないもの
-# 105: ntp002、ntp003、ntp004(web001b、web002b は 104 で nas001b の zabbix と同じ)
+# 105: ntp002、ntp003、ntp004、wap001b(web001b、web002b は 104 で nas001b の zabbix と同じ)
+# 106: dhcp001b(2026-12-27 の NFS boot への移行で追加)
 zabbix_nfs_uids:
   - 105
+  - 106
+
+# NFS boot ホストのファイルのグループ番号(gid)に合わせて nas001b に作るグループと、所属させるユーザー
+# nas001b は接続元のユーザーの所属グループを自分の /etc/group で判定するため、
+# NFS boot ホスト側でだけ所属していても、グループの権限で読むファイルは読めない
+# 106: dhcp001b の ssl-cert。dhcp001b の postgres(uid 105)が /etc/ssl/private/ssl-cert-snakeoil.key を読む
+#      (nas001b では uid 105 はユーザー zabbix105)
+zabbix_nfs_gid_groups:
+  - name: nfsgid106
+    gid: 106
+    members:
+      - zabbix105
