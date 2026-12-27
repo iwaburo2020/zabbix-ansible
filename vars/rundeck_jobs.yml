@@ -28,10 +28,10 @@ rundeck_job_notification:
         target: zabbix
 
 rundeck_jobs:
-  - name: update-2sat-1500
-    group: package
+  - name: "定期更新_第2土曜_15:00_ntp001,ntp002,ntp003,dhcp001b"
+    group: パッケージ更新
     uuid: 06ade4b1-2617-4ad7-a520-70a420d20991
-    description: "Package update (package_update.sh), 2nd Saturday 15:00"
+    description: "定期更新(package_update.sh)。第2土曜 15:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -49,10 +49,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: update-4sat-1500
-    group: package
+  - name: "定期更新_第4土曜_15:00_ntp001,ntp002,ntp003,dhcp001b"
+    group: パッケージ更新
     uuid: 4846f292-6f6d-4db9-b503-f48d34c12625
-    description: "Package update (package_update.sh), 4th Saturday 15:00"
+    description: "定期更新(package_update.sh)。第4土曜 15:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -70,10 +70,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: fullupdate-eom-1500
-    group: package
+  - name: "アップグレード_月末日_15:00_ntp001,ntp002,ntp003,dhcp001b"
+    group: パッケージ更新
     uuid: baefe17a-457e-4800-b960-eff6c1224aa2
-    description: "Package full upgrade (package_fullupdate.sh), last day of month 15:00"
+    description: "アップグレード(package_fullupdate.sh)。月末日 15:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -91,10 +91,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_fullupdate.sh > /dev/null"
 
-  - name: update-2sat-1600
-    group: package
+  - name: "定期更新_第2土曜_16:00_ntp004,web001b,web002b"
+    group: パッケージ更新
     uuid: b9c1245d-a986-4fb7-a7a9-67f74c1a248d
-    description: "Package update (package_update.sh), 2nd Saturday 16:00"
+    description: "定期更新(package_update.sh)。第2土曜 16:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -112,10 +112,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: update-4sat-1600
-    group: package
+  - name: "定期更新_第4土曜_16:00_ntp004,web001b,web002b"
+    group: パッケージ更新
     uuid: 40f7a506-e88d-48a0-af5c-7f0970c110c3
-    description: "Package update (package_update.sh), 4th Saturday 16:00"
+    description: "定期更新(package_update.sh)。第4土曜 16:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -133,10 +133,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: fullupdate-eom-1600
-    group: package
+  - name: "アップグレード_月末日_16:00_ntp004,web001b,web002b"
+    group: パッケージ更新
     uuid: 3234d80d-4021-44e9-b551-9160e725aac1
-    description: "Package full upgrade (package_fullupdate.sh), last day of month 16:00"
+    description: "アップグレード(package_fullupdate.sh)。月末日 16:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -154,10 +154,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_fullupdate.sh > /dev/null"
 
-  - name: flag-reboot-sun-0058
-    group: reboot
+  - name: "再起動_第2・第4土曜の翌日_00:59_ntp001,dns001b"
+    group: 定期再起動
     uuid: d048c614-410d-45eb-9ba8-1c42b4ef9573
-    description: "make_flagfile.sh 00:58 (day 9-15) and stop.sh reboot 00:59 (day 9-15, 23-29), Sunday. Starts 00:57 and waits on the node clock"
+    description: "日曜の 00:58 に make_flagfile.sh(9〜15日だけ)、00:59 に stop.sh reboot(9〜15日・23〜29日)。00:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -176,10 +176,10 @@ rundeck_jobs:
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]) t=$(( $(date -d 00:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null ;; *) echo skip: day $d ;; esac"
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]|2[3-9]) t=$(( $(date -d 00:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null ;; *) echo skip: day $d ;; esac"
 
-  - name: flag-reboot-sun-0158
-    group: reboot
+  - name: "再起動_第2・第4土曜の翌日_01:59_ntp002,raspberrypi-zabbix,dns002b"
+    group: 定期再起動
     uuid: 07a28f56-cb13-4f14-baf1-eeba02ded906
-    description: "make_flagfile.sh 01:58 (day 9-15) and stop.sh reboot 01:59 (day 9-15, 23-29), Sunday. Starts 01:57 and waits on the node clock"
+    description: "日曜の 01:58 に make_flagfile.sh(9〜15日だけ)、01:59 に stop.sh reboot(9〜15日・23〜29日)。01:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -198,10 +198,10 @@ rundeck_jobs:
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]) t=$(( $(date -d 01:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null ;; *) echo skip: day $d ;; esac"
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]|2[3-9]) t=$(( $(date -d 01:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null ;; *) echo skip: day $d ;; esac"
 
-  - name: flag-reboot-sun-0258
-    group: reboot
+  - name: "再起動_第2・第4土曜の翌日_02:59_ntp003,cache001b"
+    group: 定期再起動
     uuid: f0c5febc-ff2e-4775-af16-e3a276491787
-    description: "make_flagfile.sh 02:58 (day 9-15) and stop.sh reboot 02:59 (day 9-15, 23-29), Sunday. Starts 02:57 and waits on the node clock"
+    description: "日曜の 02:58 に make_flagfile.sh(9〜15日だけ)、02:59 に stop.sh reboot(9〜15日・23〜29日)。02:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -220,10 +220,10 @@ rundeck_jobs:
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]) t=$(( $(date -d 02:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null ;; *) echo skip: day $d ;; esac"
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]|2[3-9]) t=$(( $(date -d 02:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null ;; *) echo skip: day $d ;; esac"
 
-  - name: flag-reboot-sun-0358
-    group: reboot
+  - name: "再起動_第2・第4土曜の翌日_03:59_ntp004,web001b,web002b,dhcp001b"
+    group: 定期再起動
     uuid: 262847a4-e02f-4fa0-b972-47bced7df250
-    description: "make_flagfile.sh 03:58 (day 9-15) and stop.sh reboot 03:59 (day 9-15, 23-29), Sunday. Starts 03:57 and waits on the node clock"
+    description: "日曜の 03:58 に make_flagfile.sh(9〜15日だけ)、03:59 に stop.sh reboot(9〜15日・23〜29日)。03:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -242,10 +242,10 @@ rundeck_jobs:
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]) t=$(( $(date -d 03:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null ;; *) echo skip: day $d ;; esac"
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]|2[3-9]) t=$(( $(date -d 03:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null ;; *) echo skip: day $d ;; esac"
 
-  - name: flag-reboot-1st-0058
-    group: reboot
+  - name: "再起動_毎月1日_00:59_ntp001,dns001b"
+    group: 定期再起動
     uuid: 9416a0ea-7775-4378-b397-89866855caab
-    description: "make_flagfile.sh 00:58 and stop.sh reboot 00:59, 1st day of month. Starts 00:57 and waits on the node clock"
+    description: "毎月1日の 00:58 に make_flagfile.sh、00:59 に stop.sh reboot。00:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -264,10 +264,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 00:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 00:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: flag-reboot-1st-0158
-    group: reboot
+  - name: "再起動_毎月1日_01:59_ntp002,raspberrypi-zabbix,dns002b"
+    group: 定期再起動
     uuid: e545d488-79ee-41a7-bfac-d729abfaeadd
-    description: "make_flagfile.sh 01:58 and stop.sh reboot 01:59, 1st day of month. Starts 01:57 and waits on the node clock"
+    description: "毎月1日の 01:58 に make_flagfile.sh、01:59 に stop.sh reboot。01:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -286,10 +286,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 01:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 01:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: flag-reboot-1st-0258
-    group: reboot
+  - name: "再起動_毎月1日_02:59_ntp003,cache001b"
+    group: 定期再起動
     uuid: 7cee4787-1b0f-416e-bbde-e0485763fd5c
-    description: "make_flagfile.sh 02:58 and stop.sh reboot 02:59, 1st day of month. Starts 02:57 and waits on the node clock"
+    description: "毎月1日の 02:58 に make_flagfile.sh、02:59 に stop.sh reboot。02:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -308,10 +308,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 02:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 02:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: flag-reboot-1st-0358
-    group: reboot
+  - name: "再起動_毎月1日_03:59_ntp004,web001b,web002b,dhcp001b"
+    group: 定期再起動
     uuid: 895ab119-60b1-424f-8d7a-953a2a0a8c14
-    description: "make_flagfile.sh 03:58 and stop.sh reboot 03:59, 1st day of month. Starts 03:57 and waits on the node clock"
+    description: "毎月1日の 03:58 に make_flagfile.sh、03:59 に stop.sh reboot。03:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -330,10 +330,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 03:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 03:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: backup-nfs-ntp002-1st-0330
-    group: backup
+  - name: "バックアップ_毎月1日_03:30_ntp002"
+    group: バックアップ
     uuid: 5b0d6c1e-3a47-4f0e-9c52-1d8e7a2b6f31
-    description: "Backup of ntp002 (backup_file_nfs.sh on backup001), 1st day of month 03:30"
+    description: "ntp002 のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 03:30"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -351,10 +351,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh ntp002 | sudo tee -a /var/log/backup_file_ntp002.log > /dev/null"
 
-  - name: backup-nfs-ntp003-1st-0400
-    group: backup
+  - name: "バックアップ_毎月1日_04:00_ntp003"
+    group: バックアップ
     uuid: 8e2f4a90-6c1b-4d73-a5e8-3f9b0c7d1e42
-    description: "Backup of ntp003 (backup_file_nfs.sh on backup001), 1st day of month 04:00"
+    description: "ntp003 のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 04:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -372,10 +372,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh ntp003 | sudo tee -a /var/log/backup_file_ntp003.log > /dev/null"
 
-  - name: backup-nfs-web001-1st-0500
-    group: backup
+  - name: "バックアップ_毎月1日_05:00_web001b"
+    group: バックアップ
     uuid: c47a19d3-0b5e-4826-b1f9-6a3d2e8c5f53
-    description: "Backup of web001 (backup_file_nfs.sh on backup001), 1st day of month 05:00"
+    description: "web001b のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 05:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -393,10 +393,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh web001 | sudo tee -a /var/log/backup_file_web001.log > /dev/null"
 
-  - name: backup-nfs-web002-1st-0530
-    group: backup
+  - name: "バックアップ_毎月1日_05:30_web002b"
+    group: バックアップ
     uuid: f1936b7c-2d84-4e5a-8c06-9b4e7f0a3d64
-    description: "Backup of web002 (backup_file_nfs.sh on backup001), 1st day of month 05:30"
+    description: "web002b のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 05:30"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -414,10 +414,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh web002 | sudo tee -a /var/log/backup_file_web002.log > /dev/null"
 
-  - name: backup-nfs-ntp004-1st-0430
-    group: backup
+  - name: "バックアップ_毎月1日_04:30_ntp004"
+    group: バックアップ
     uuid: 2a6e8d15-7f3c-4b91-a0d4-5c1e9f7b3a85
-    description: "Backup of ntp004 (backup_file_nfs.sh on backup001), 1st day of month 04:30"
+    description: "ntp004 のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 04:30"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -435,10 +435,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh ntp004 | sudo tee -a /var/log/backup_file_ntp004.log > /dev/null"
 
-  - name: backup-1st-0200
-    group: backup
+  - name: "バックアップ_毎月1日_02:00_ntp001,dns001b"
+    group: バックアップ
     uuid: fbba68df-7f90-41e8-877c-901397c73ab0
-    description: "Backup (backup_file.sh on each node), 1st day of month 02:00"
+    description: "バックアップ(各ホストで backup_file.sh を実行)。毎月1日 02:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -456,10 +456,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
 
-  - name: update-2sat-1200
-    group: package
+  - name: "定期更新_第2土曜_12:00_gps001b,wap001b,backup001"
+    group: パッケージ更新
     uuid: d8b1f818-ca97-4b73-a875-2cec0247772e
-    description: "Package update (package_update.sh), 2nd Saturday 12:00"
+    description: "定期更新(package_update.sh)。第2土曜 12:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -477,10 +477,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: update-4sat-1200
-    group: package
+  - name: "定期更新_第4土曜_12:00_gps001b,wap001b,backup001"
+    group: パッケージ更新
     uuid: 6eadbf2d-1361-4016-84b8-14746aaba34c
-    description: "Package update (package_update.sh), 4th Saturday 12:00"
+    description: "定期更新(package_update.sh)。第4土曜 12:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -498,10 +498,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: fullupdate-eom-1200
-    group: package
+  - name: "アップグレード_月末日_12:00_gps001b,wap001b,backup001"
+    group: パッケージ更新
     uuid: 3dd71c2d-93b2-46c1-8d20-d1815c8dfc83
-    description: "Package full upgrade (package_fullupdate.sh), last day of month 12:00"
+    description: "アップグレード(package_fullupdate.sh)。月末日 12:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -519,10 +519,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_fullupdate.sh > /dev/null"
 
-  - name: update-2sat-1300
-    group: package
+  - name: "定期更新_第2土曜_13:00_dns001b,dns002b"
+    group: パッケージ更新
     uuid: 4db7ed31-1504-43ca-9a7d-1cceb8ba7ace
-    description: "Package update (package_update.sh), 2nd Saturday 13:00"
+    description: "定期更新(package_update.sh)。第2土曜 13:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -540,10 +540,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: update-4sat-1300
-    group: package
+  - name: "定期更新_第4土曜_13:00_dns001b,dns002b"
+    group: パッケージ更新
     uuid: 4314995e-6ae0-4acc-a35e-ca7bc80d510a
-    description: "Package update (package_update.sh), 4th Saturday 13:00"
+    description: "定期更新(package_update.sh)。第4土曜 13:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -561,10 +561,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: fullupdate-eom-1300
-    group: package
+  - name: "アップグレード_月末日_13:00_dns001b,dns002b"
+    group: パッケージ更新
     uuid: 54ab37c6-b65d-4dfb-86de-459f8daf070c
-    description: "Package full upgrade (package_fullupdate.sh), last day of month 13:00"
+    description: "アップグレード(package_fullupdate.sh)。月末日 13:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -582,10 +582,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_fullupdate.sh > /dev/null"
 
-  - name: update-2sat-1400
-    group: package
+  - name: "定期更新_第2土曜_14:00_raspberrypi-zabbix,cache001b"
+    group: パッケージ更新
     uuid: 49b03021-eb55-4398-9e0c-89834e041af8
-    description: "Package update (package_update.sh), 2nd Saturday 14:00"
+    description: "定期更新(package_update.sh)。第2土曜 14:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -603,10 +603,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: update-4sat-1400
-    group: package
+  - name: "定期更新_第4土曜_14:00_raspberrypi-zabbix,cache001b"
+    group: パッケージ更新
     uuid: 10d7f84e-2e0f-4834-bf5f-06b4adc1e057
-    description: "Package update (package_update.sh), 4th Saturday 14:00"
+    description: "定期更新(package_update.sh)。第4土曜 14:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -624,10 +624,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: fullupdate-eom-1400
-    group: package
+  - name: "アップグレード_月末日_14:00_raspberrypi-zabbix,cache001b"
+    group: パッケージ更新
     uuid: 0f6dfaaa-673f-42e2-9461-f8cee9ed8ca2
-    description: "Package full upgrade (package_fullupdate.sh), last day of month 14:00"
+    description: "アップグレード(package_fullupdate.sh)。月末日 14:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -645,10 +645,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_fullupdate.sh > /dev/null"
 
-  - name: flag-reboot-2sat-2315
-    group: reboot
+  - name: "再起動_第2土曜_23:20_gps001b"
+    group: 定期再起動
     uuid: ef18ceed-4ad2-4242-b9b6-d180d60f47f4
-    description: "make_flagfile.sh 23:15 and stop.sh reboot 23:20, 2nd Saturday (same day). Starts 23:14 and waits on the node clock"
+    description: "第2土曜の 23:15 に make_flagfile.sh、23:20 に stop.sh reboot。23:14 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -667,10 +667,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 23:15 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 23:20 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: reboot-4sat-2320
-    group: reboot
+  - name: "再起動_第4土曜_23:20_gps001b"
+    group: 定期再起動
     uuid: 5c89f00e-5dc9-4923-ae95-b63c480c5313
-    description: "stop.sh reboot 23:20, 4th Saturday (same day). Starts 23:19 and waits on the node clock"
+    description: "第4土曜の 23:20 に stop.sh reboot(フラグ作成なし)。23:19 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -688,10 +688,10 @@ rundeck_jobs:
       commands:
         - exec: "t=$(( $(date -d 23:20 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: flag-reboot-eom-2315
-    group: reboot
+  - name: "再起動_月末日_23:20_gps001b"
+    group: 定期再起動
     uuid: 5dd0b077-21fc-4830-8bde-9bec1a4b003a
-    description: "make_flagfile.sh 23:15 and stop.sh reboot 23:20, last day of month (same day). Starts 23:14 and waits on the node clock"
+    description: "月末日の 23:15 に make_flagfile.sh、23:20 に stop.sh reboot。23:14 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -710,10 +710,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 23:15 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 23:20 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: backup-1st-0100
-    group: backup
+  - name: "バックアップ_毎月1日_01:00_gps001b,wap001b"
+    group: バックアップ
     uuid: 4230d172-20c3-4519-a8d1-f2ff4a6f6f2d
-    description: "Backup (backup_file.sh on each node), 1st day of month 01:00"
+    description: "バックアップ(各ホストで backup_file.sh を実行)。毎月1日 01:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -731,10 +731,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
 
-  - name: backup-1st-0300
-    group: backup
+  - name: "バックアップ_毎月1日_03:00_raspberrypi-zabbix,dns002b"
+    group: バックアップ
     uuid: 0a760296-1af1-4baf-8516-a114bda17429
-    description: "Backup (backup_file.sh on each node), 1st day of month 03:00"
+    description: "バックアップ(各ホストで backup_file.sh を実行)。毎月1日 03:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -752,10 +752,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
 
-  - name: backup-1st-0400
-    group: backup
+  - name: "バックアップ_毎月1日_04:00_cache001b"
+    group: バックアップ
     uuid: 27fe4389-1cfb-4623-ac17-4603afd3452d
-    description: "Backup (backup_file.sh on each node), 1st day of month 04:00"
+    description: "バックアップ(各ホストで backup_file.sh を実行)。毎月1日 04:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -773,10 +773,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
 
-  - name: flag-reboot-2sat-2328
-    group: reboot
+  - name: "再起動_第2土曜_23:29_backup001"
+    group: 定期再起動
     uuid: 0006804a-cd05-4a93-93ae-f7206e646cec
-    description: "make_flagfile.sh 23:28 and stop.sh reboot 23:29, 2nd Saturday (same day). Starts 23:27 and waits on the node clock"
+    description: "第2土曜の 23:28 に make_flagfile.sh、23:29 に stop.sh reboot。23:27 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -795,10 +795,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 23:28 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 23:29 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: reboot-4sat-2329
-    group: reboot
+  - name: "再起動_第4土曜_23:29_backup001"
+    group: 定期再起動
     uuid: e5d7fee5-ec5a-4f8e-845c-7a32714c7604
-    description: "stop.sh reboot 23:29, 4th Saturday (same day). Starts 23:28 and waits on the node clock"
+    description: "第4土曜の 23:29 に stop.sh reboot(フラグ作成なし)。23:28 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -816,10 +816,10 @@ rundeck_jobs:
       commands:
         - exec: "t=$(( $(date -d 23:29 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: flag-reboot-eom-2328
-    group: reboot
+  - name: "再起動_月末日_23:29_backup001"
+    group: 定期再起動
     uuid: 11a8e45a-d6c3-4936-b262-0bec8f984698
-    description: "make_flagfile.sh 23:28 and stop.sh reboot 23:29, last day of month (same day). Starts 23:27 and waits on the node clock"
+    description: "月末日の 23:28 に make_flagfile.sh、23:29 に stop.sh reboot。23:27 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -838,10 +838,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 23:28 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 23:29 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: flag-reboot-2sat-2358
-    group: reboot
+  - name: "再起動_第2土曜_23:59_wap001b"
+    group: 定期再起動
     uuid: 303da8f6-f52d-4749-b0fb-70104882900c
-    description: "make_flagfile.sh 23:58 and stop.sh reboot 23:59, 2nd Saturday (same day). Starts 23:57 and waits on the node clock"
+    description: "第2土曜の 23:58 に make_flagfile.sh、23:59 に stop.sh reboot。23:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -860,10 +860,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 23:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 23:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: reboot-4sat-2359
-    group: reboot
+  - name: "再起動_第4土曜_23:59_wap001b"
+    group: 定期再起動
     uuid: e3e71c18-a451-4226-bcc9-949ff6dee28f
-    description: "stop.sh reboot 23:59, 4th Saturday (same day). Starts 23:58 and waits on the node clock"
+    description: "第4土曜の 23:59 に stop.sh reboot(フラグ作成なし)。23:58 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -881,10 +881,10 @@ rundeck_jobs:
       commands:
         - exec: "t=$(( $(date -d 23:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: flag-reboot-eom-2358
-    group: reboot
+  - name: "再起動_月末日_23:59_wap001b"
+    group: 定期再起動
     uuid: d490fbf0-3ece-4b4d-9088-3bf6fd756d68
-    description: "make_flagfile.sh 23:58 and stop.sh reboot 23:59, last day of month (same day). Starts 23:57 and waits on the node clock"
+    description: "月末日の 23:58 に make_flagfile.sh、23:59 に stop.sh reboot。23:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -903,10 +903,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 23:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 23:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: flag-reboot-eom-2358-logbackup001
-    group: reboot
+  - name: "再起動_月末日_23:59_logbackup001"
+    group: 定期再起動
     uuid: 5c5fedb7-e35f-4c2d-b610-785ef7762b54
-    description: "make_flagfile.sh 23:58 and stop.sh reboot 23:59 (started with setsid -f, detached from SSH), last day of month (same day), logbackup001 only. Starts 23:57 and waits on the node clock"
+    description: "月末日の 23:58 に make_flagfile.sh、23:59 に stop.sh reboot(setsid -f で SSH から切り離して実行)。23:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -925,10 +925,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 23:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 23:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo setsid -f /usr/local/script/stop.sh reboot > /dev/null 2>&1 < /dev/null"
 
-  - name: backup-1st-0150
-    group: backup
+  - name: "バックアップ_毎月1日_01:50_backup001"
+    group: バックアップ
     uuid: b9688821-bdc4-4e40-85e6-fb2ee9d617d8
-    description: "Backup (backup_file.sh on each node), 1st day of month 01:50"
+    description: "バックアップ(各ホストで backup_file.sh を実行)。毎月1日 01:50"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -946,10 +946,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
 
-  - name: backup-1st-0500
-    group: backup
+  - name: "バックアップ_毎月1日_05:00_dhcp001b"
+    group: バックアップ
     uuid: ca952ec5-916a-4ef4-928f-f03eaad05f00
-    description: "Backup (backup_file.sh on each node), 1st day of month 05:00"
+    description: "バックアップ(各ホストで backup_file.sh を実行)。毎月1日 05:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -967,10 +967,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
 
-  - name: update-2sat-1700
-    group: package
+  - name: "定期更新_第2土曜_17:00_nas001b"
+    group: パッケージ更新
     uuid: 1b96d61e-efc6-4e48-a792-143fa47fe89f
-    description: "Package update (package_update.sh), 2nd Saturday 17:00"
+    description: "定期更新(package_update.sh)。第2土曜 17:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -988,10 +988,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: update-4sat-1700
-    group: package
+  - name: "定期更新_第4土曜_17:00_nas001b"
+    group: パッケージ更新
     uuid: 186a41e6-2223-44a7-9524-d0912aa78629
-    description: "Package update (package_update.sh), 4th Saturday 17:00"
+    description: "定期更新(package_update.sh)。第4土曜 17:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1009,10 +1009,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: fullupdate-eom-1700
-    group: package
+  - name: "アップグレード_月末日_17:00_nas001b"
+    group: パッケージ更新
     uuid: 234bb1bc-d15d-4555-b10a-596214186fe6
-    description: "Package full upgrade (package_fullupdate.sh), last day of month 17:00"
+    description: "アップグレード(package_fullupdate.sh)。月末日 17:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1030,10 +1030,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_fullupdate.sh > /dev/null"
 
-  - name: update-2sat-1800
-    group: package
+  - name: "定期更新_第2土曜_18:00_proxy001b"
+    group: パッケージ更新
     uuid: aaf26686-004d-457f-a010-8ebf70248b0d
-    description: "Package update (package_update.sh), 2nd Saturday 18:00"
+    description: "定期更新(package_update.sh)。第2土曜 18:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1051,10 +1051,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: update-4sat-1800
-    group: package
+  - name: "定期更新_第4土曜_18:00_proxy001b"
+    group: パッケージ更新
     uuid: e523ba87-52f4-48ff-b81d-0b39edeec0ec
-    description: "Package update (package_update.sh), 4th Saturday 18:00"
+    description: "定期更新(package_update.sh)。第4土曜 18:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1072,10 +1072,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_update.sh > /dev/null"
 
-  - name: fullupdate-eom-1800
-    group: package
+  - name: "アップグレード_月末日_18:00_proxy001b"
+    group: パッケージ更新
     uuid: 3dd6a254-304c-41dd-8f1f-37b1542c5f76
-    description: "Package full upgrade (package_fullupdate.sh), last day of month 18:00"
+    description: "アップグレード(package_fullupdate.sh)。月末日 18:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1093,10 +1093,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_fullupdate.sh > /dev/null"
 
-  - name: flag-reboot-sun-0028
-    group: reboot
+  - name: "再起動_第2・第4土曜の翌日_00:29_nas001b"
+    group: 定期再起動
     uuid: 4dd1d400-619a-4eb7-9abf-1508838a308d
-    description: "make_flagfile.sh 00:28 (day 9-15) and stop.sh reboot 00:29 (day 9-15, 23-29), Sunday. Starts 00:27 and waits on the node clock"
+    description: "日曜の 00:28 に make_flagfile.sh(9〜15日だけ)、00:29 に stop.sh reboot(9〜15日・23〜29日)。00:27 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1115,10 +1115,10 @@ rundeck_jobs:
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]) t=$(( $(date -d 00:28 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null ;; *) echo skip: day $d ;; esac"
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]|2[3-9]) t=$(( $(date -d 00:29 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null ;; *) echo skip: day $d ;; esac"
 
-  - name: flag-reboot-1st-0028
-    group: reboot
+  - name: "再起動_毎月1日_00:29_nas001b"
+    group: 定期再起動
     uuid: 09817bff-d4ab-424d-9961-4acd089cb341
-    description: "make_flagfile.sh 00:28 and stop.sh reboot 00:29, 1st day of month. Starts 00:27 and waits on the node clock"
+    description: "毎月1日の 00:28 に make_flagfile.sh、00:29 に stop.sh reboot。00:27 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1137,10 +1137,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 00:28 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 00:29 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: flag-reboot-sun-0558
-    group: reboot
+  - name: "再起動_第2・第4土曜の翌日_05:59_proxy001b"
+    group: 定期再起動
     uuid: 0c87957e-a061-40bc-b642-2629dae83d10
-    description: "make_flagfile.sh 05:58 (day 9-15, 23-29) and stop.sh reboot 05:59 (day 9-15, 23-29), Sunday. Starts 05:57 and waits on the node clock"
+    description: "日曜の 05:58 に make_flagfile.sh(9〜15日・23〜29日)、05:59 に stop.sh reboot(9〜15日・23〜29日)。05:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1159,10 +1159,10 @@ rundeck_jobs:
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]|2[3-9]) t=$(( $(date -d 05:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null ;; *) echo skip: day $d ;; esac"
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]|2[3-9]) t=$(( $(date -d 05:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null ;; *) echo skip: day $d ;; esac"
 
-  - name: flag-reboot-1st-0558
-    group: reboot
+  - name: "再起動_毎月1日_05:59_proxy001b"
+    group: 定期再起動
     uuid: c5e3323d-4321-407b-a169-fb66170b93b0
-    description: "make_flagfile.sh 05:58 and stop.sh reboot 05:59, 1st day of month. Starts 05:57 and waits on the node clock"
+    description: "毎月1日の 05:58 に make_flagfile.sh、05:59 に stop.sh reboot。05:57 に起動し、対象ホストの時計で待つ"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1181,10 +1181,10 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 05:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 05:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: backup-1st-0600
-    group: backup
+  - name: "バックアップ_毎月1日_06:00_nas001b"
+    group: バックアップ
     uuid: 4c76d63c-54c7-4d18-8c13-5de36e865955
-    description: "Backup (backup_file.sh on each node), 1st day of month 06:00"
+    description: "バックアップ(各ホストで backup_file.sh を実行)。毎月1日 06:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1202,10 +1202,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
 
-  - name: backup-1st-0700
-    group: backup
+  - name: "バックアップ_毎月1日_07:00_proxy001b"
+    group: バックアップ
     uuid: b51da811-43b5-45ad-855a-76d687df6e3e
-    description: "Backup (backup_file.sh on each node), 1st day of month 07:00"
+    description: "バックアップ(各ホストで backup_file.sh を実行)。毎月1日 07:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1223,10 +1223,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
 
-  - name: log-archive-1st-0800
-    group: backup
+  - name: "ログアーカイブ_毎月1日_08:00_logbackup001"
+    group: バックアップ
     uuid: 07189b95-14a7-47e0-8002-da864fee839f
-    description: "Log archive (log_archive.sh on logbackup001), 1st day of month 08:00"
+    description: "ログアーカイブ(logbackup001 で log_archive.sh を実行)。毎月1日 08:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1244,10 +1244,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/log_archive.sh | sudo tee -a /var/log/log_archive.log > /dev/null"
 
-  - name: roothints-sat-2359
-    group: dns
+  - name: "ルートヒント更新_毎週土曜_23:59_dns001b"
+    group: DNS
     uuid: 86e1255c-225a-4443-9662-3876d196d7bf
-    description: "Root hints update (roothints.sh), every Saturday 23:59"
+    description: "ルートヒント更新(roothints.sh)。毎週土曜 23:59"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1265,10 +1265,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /usr/local/script/roothints.sh > /dev/null"
 
-  - name: roothints-sun-2359
-    group: dns
+  - name: "ルートヒント更新_毎週日曜_23:59_dns002b"
+    group: DNS
     uuid: 925be215-42c3-4971-8f42-2cc21e4b2537
-    description: "Root hints update (roothints.sh), every Sunday 23:59"
+    description: "ルートヒント更新(roothints.sh)。毎週日曜 23:59"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1286,10 +1286,10 @@ rundeck_jobs:
       commands:
         - exec: "sudo /usr/local/script/roothints.sh > /dev/null"
 
-  - name: system-restart-hourly-59
-    group: gps
+  - name: "GPS定期処理_毎時59分_gps001b"
+    group: GPS
     uuid: dbce6a9c-254a-4b3b-be7f-1d6e56dbbf51
-    description: "GPS restart check (system_restart.sh), every hour at minute 59"
+    description: "system_restart.sh を実行(起動から1時間未満なら OS 再起動、1時間以上なら chrony の設定を GPS 用に切り替え)。毎時59分"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
@@ -1307,10 +1307,10 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/system_restart.sh | sudo tee /var/log/system_restart2.log > /dev/null"
 
-  - name: pihole-update-1st-0305
-    group: pihole
+  - name: "Pi-hole本体更新_毎月1日_03:05_cache001b"
+    group: Pi-hole
     uuid: 1afabb65-410d-466b-84f8-21863d640c42
-    description: "Pi-hole update (pihole -up), 1st day of month 03:05"
+    description: "Pi-hole 本体の更新(pihole -up)。毎月1日 03:05"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true

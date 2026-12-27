@@ -460,3 +460,84 @@ nas001b が再起動で止まっている約2分の間、`/` を nas001 に置�
 - zabbix-sender を 8.0.0 に更新したあと、試験用のジョブ(`rundeck_zabbix_notify_test.yml`)で、11:36:18 に running が発生・解決、11:36:21 に「Rundeck job failed: test/notify-test」(軽度の障害)が発生、11:36:28 の2回目の開始で running が発生、成功で running と failed の両方が解決した。障害の条件(11.2)は 8.0 でも同じ動きをする
 - 開始・終了の一覧は、ダッシュボードの「Rundeck ジョブの履歴」で見られる(04_monitoring.md の 5.2)
 - 実際のジョブの失敗での動きは、引き続き未確認(失敗したジョブが無いため)
+
+## 12. ジョブの名称の変更(2026-12-27)
+
+利用者の指摘「ジョブの名称が分かりづらい」を受けて、ジョブの名前・グループ・説明文を日本語に変えた(名前の形は生成AIの設計)。
+1章〜11章と、ほかの設計書・playbook のコメントに出てくるジョブ名は、変更前の名前のまま残している。下の対応表で読み替える。
+
+### 12.1 名前の規則
+
+- 名前: `<処理>_<実施日>_<時刻>_<対象のサーバー>`。空白と `/` は使わない(Zabbix の Role-Rundeck が、通知の `job=` の値を空白までで切り出すため)
+- 時刻: 再起動のジョブは、ジョブの起動時刻ではなく、stop.sh reboot を実行する時刻
+- 実施日「第2・第4土曜の翌日」: 毎週日曜に起動し、9〜15日・23〜29日だけ処理を行うジョブ(条件はジョブの説明文と vars/rundeck_jobs.yml)
+- 対象のサーバー: 処理の対象。NFS ブートのサーバーのバックアップは、実行するノード(backup001)ではなく、バックアップされるサーバー
+- グループ: package→パッケージ更新、reboot→定期再起動、backup→バックアップ、dns→DNS、gps→GPS、pihole→Pi-hole
+- 変えていないもの: uuid、実行する日時、対象のノード、コマンド。ジョブは uuid で更新されるので、実行の履歴は引き継がれる
+- Rundeck のジョブ名は `/` 以外の文字を使える(Rundeck の SharedJobConstraints の jobName の制約)。Rundeck のプログラムの LANG は ja_JP.UTF-8、データベース rundeck は UTF8(2026-12-27 に読み取り)
+
+### 12.2 対応表(61個)
+
+| 変更前(グループ/名前) | 変更後(グループ/名前) |
+|---|---|
+| package/update-2sat-1500 | パッケージ更新/定期更新_第2土曜_15:00_ntp001,ntp002,ntp003,dhcp001b |
+| package/update-4sat-1500 | パッケージ更新/定期更新_第4土曜_15:00_ntp001,ntp002,ntp003,dhcp001b |
+| package/fullupdate-eom-1500 | パッケージ更新/アップグレード_月末日_15:00_ntp001,ntp002,ntp003,dhcp001b |
+| package/update-2sat-1600 | パッケージ更新/定期更新_第2土曜_16:00_ntp004,web001b,web002b |
+| package/update-4sat-1600 | パッケージ更新/定期更新_第4土曜_16:00_ntp004,web001b,web002b |
+| package/fullupdate-eom-1600 | パッケージ更新/アップグレード_月末日_16:00_ntp004,web001b,web002b |
+| reboot/flag-reboot-sun-0058 | 定期再起動/再起動_第2・第4土曜の翌日_00:59_ntp001,dns001b |
+| reboot/flag-reboot-sun-0158 | 定期再起動/再起動_第2・第4土曜の翌日_01:59_ntp002,raspberrypi-zabbix,dns002b |
+| reboot/flag-reboot-sun-0258 | 定期再起動/再起動_第2・第4土曜の翌日_02:59_ntp003,cache001b |
+| reboot/flag-reboot-sun-0358 | 定期再起動/再起動_第2・第4土曜の翌日_03:59_ntp004,web001b,web002b,dhcp001b |
+| reboot/flag-reboot-1st-0058 | 定期再起動/再起動_毎月1日_00:59_ntp001,dns001b |
+| reboot/flag-reboot-1st-0158 | 定期再起動/再起動_毎月1日_01:59_ntp002,raspberrypi-zabbix,dns002b |
+| reboot/flag-reboot-1st-0258 | 定期再起動/再起動_毎月1日_02:59_ntp003,cache001b |
+| reboot/flag-reboot-1st-0358 | 定期再起動/再起動_毎月1日_03:59_ntp004,web001b,web002b,dhcp001b |
+| backup/backup-nfs-ntp002-1st-0330 | バックアップ/バックアップ_毎月1日_03:30_ntp002 |
+| backup/backup-nfs-ntp003-1st-0400 | バックアップ/バックアップ_毎月1日_04:00_ntp003 |
+| backup/backup-nfs-web001-1st-0500 | バックアップ/バックアップ_毎月1日_05:00_web001b |
+| backup/backup-nfs-web002-1st-0530 | バックアップ/バックアップ_毎月1日_05:30_web002b |
+| backup/backup-nfs-ntp004-1st-0430 | バックアップ/バックアップ_毎月1日_04:30_ntp004 |
+| backup/backup-1st-0200 | バックアップ/バックアップ_毎月1日_02:00_ntp001,dns001b |
+| package/update-2sat-1200 | パッケージ更新/定期更新_第2土曜_12:00_gps001b,wap001b,backup001 |
+| package/update-4sat-1200 | パッケージ更新/定期更新_第4土曜_12:00_gps001b,wap001b,backup001 |
+| package/fullupdate-eom-1200 | パッケージ更新/アップグレード_月末日_12:00_gps001b,wap001b,backup001 |
+| package/update-2sat-1300 | パッケージ更新/定期更新_第2土曜_13:00_dns001b,dns002b |
+| package/update-4sat-1300 | パッケージ更新/定期更新_第4土曜_13:00_dns001b,dns002b |
+| package/fullupdate-eom-1300 | パッケージ更新/アップグレード_月末日_13:00_dns001b,dns002b |
+| package/update-2sat-1400 | パッケージ更新/定期更新_第2土曜_14:00_raspberrypi-zabbix,cache001b |
+| package/update-4sat-1400 | パッケージ更新/定期更新_第4土曜_14:00_raspberrypi-zabbix,cache001b |
+| package/fullupdate-eom-1400 | パッケージ更新/アップグレード_月末日_14:00_raspberrypi-zabbix,cache001b |
+| reboot/flag-reboot-2sat-2315 | 定期再起動/再起動_第2土曜_23:20_gps001b |
+| reboot/reboot-4sat-2320 | 定期再起動/再起動_第4土曜_23:20_gps001b |
+| reboot/flag-reboot-eom-2315 | 定期再起動/再起動_月末日_23:20_gps001b |
+| backup/backup-1st-0100 | バックアップ/バックアップ_毎月1日_01:00_gps001b,wap001b |
+| backup/backup-1st-0300 | バックアップ/バックアップ_毎月1日_03:00_raspberrypi-zabbix,dns002b |
+| backup/backup-1st-0400 | バックアップ/バックアップ_毎月1日_04:00_cache001b |
+| reboot/flag-reboot-2sat-2328 | 定期再起動/再起動_第2土曜_23:29_backup001 |
+| reboot/reboot-4sat-2329 | 定期再起動/再起動_第4土曜_23:29_backup001 |
+| reboot/flag-reboot-eom-2328 | 定期再起動/再起動_月末日_23:29_backup001 |
+| reboot/flag-reboot-2sat-2358 | 定期再起動/再起動_第2土曜_23:59_wap001b |
+| reboot/reboot-4sat-2359 | 定期再起動/再起動_第4土曜_23:59_wap001b |
+| reboot/flag-reboot-eom-2358 | 定期再起動/再起動_月末日_23:59_wap001b |
+| reboot/flag-reboot-eom-2358-logbackup001 | 定期再起動/再起動_月末日_23:59_logbackup001 |
+| backup/backup-1st-0150 | バックアップ/バックアップ_毎月1日_01:50_backup001 |
+| backup/backup-1st-0500 | バックアップ/バックアップ_毎月1日_05:00_dhcp001b |
+| package/update-2sat-1700 | パッケージ更新/定期更新_第2土曜_17:00_nas001b |
+| package/update-4sat-1700 | パッケージ更新/定期更新_第4土曜_17:00_nas001b |
+| package/fullupdate-eom-1700 | パッケージ更新/アップグレード_月末日_17:00_nas001b |
+| package/update-2sat-1800 | パッケージ更新/定期更新_第2土曜_18:00_proxy001b |
+| package/update-4sat-1800 | パッケージ更新/定期更新_第4土曜_18:00_proxy001b |
+| package/fullupdate-eom-1800 | パッケージ更新/アップグレード_月末日_18:00_proxy001b |
+| reboot/flag-reboot-sun-0028 | 定期再起動/再起動_第2・第4土曜の翌日_00:29_nas001b |
+| reboot/flag-reboot-1st-0028 | 定期再起動/再起動_毎月1日_00:29_nas001b |
+| reboot/flag-reboot-sun-0558 | 定期再起動/再起動_第2・第4土曜の翌日_05:59_proxy001b |
+| reboot/flag-reboot-1st-0558 | 定期再起動/再起動_毎月1日_05:59_proxy001b |
+| backup/backup-1st-0600 | バックアップ/バックアップ_毎月1日_06:00_nas001b |
+| backup/backup-1st-0700 | バックアップ/バックアップ_毎月1日_07:00_proxy001b |
+| backup/log-archive-1st-0800 | バックアップ/ログアーカイブ_毎月1日_08:00_logbackup001 |
+| dns/roothints-sat-2359 | DNS/ルートヒント更新_毎週土曜_23:59_dns001b |
+| dns/roothints-sun-2359 | DNS/ルートヒント更新_毎週日曜_23:59_dns002b |
+| gps/system-restart-hourly-59 | GPS/GPS定期処理_毎時59分_gps001b |
+| pihole/pihole-update-1st-0305 | Pi-hole/Pi-hole本体更新_毎月1日_03:05_cache001b |
