@@ -18,3 +18,20 @@
     comment: "zabbix (uid {{ item }}) on NFS boot hosts"
   loop: "{{ zabbix_nfs_uids }}"
   notify: NFS グループ情報キャッシュ破棄
+
+- name: NFS boot ホストのファイルの gid に合わせたグループ作成
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    gid: "{{ item.gid }}"
+  loop: "{{ zabbix_nfs_gid_groups }}"
+  notify: NFS グループ情報キャッシュ破棄
+
+- name: 上のグループへの所属の追加
+  ansible.builtin.user:
+    name: "{{ item.1 }}"
+    groups: "{{ item.0.name }}"
+    append: true
+  loop: "{{ zabbix_nfs_gid_groups | subelements('members') }}"
+  loop_control:
+    label: "{{ item.1 }} -> {{ item.0.name }}"
+  notify: NFS グループ情報キャッシュ破棄

@@ -36,6 +36,14 @@
 
 - dhcp001b を移す前に行うこと: roles/zabbix_nfs/defaults/main.yml の zabbix_nfs_uids に 106 を加え、playbook zabbix_nfs.yml を実行する(nas001b にユーザー zabbix106 ができる)
 
+### 3.1 dhcp001b の移行(2026-12-27)で分かったこと
+
+- dhcp001b を NFS ブートで起動したところ、PostgreSQL(postgresql@17-main)が「秘密鍵ファイル "/etc/ssl/private/ssl-cert-snakeoil.key" にアクセスできませんでした: 許可がありません」で起動に失敗した
+- 原因は上と同じ仕組み。このファイルは root:ssl-cert(gid 106)の 640 で、dhcp001b の postgres(uid 105)は ssl-cert に所属して読んでいる。nas001b では uid 105 はユーザー zabbix105 で、gid 106 のグループに所属していない(gid 106 のグループ自体が無い)ため、読めなかった
+- 対応: nas001b にグループ nfsgid106(gid 106)を作り、zabbix105 を所属させた。あわせて、dhcp001b の zabbix(uid 106)のためのユーザー zabbix106 を作った(roles/zabbix_nfs/defaults/main.yml の zabbix_nfs_uids と zabbix_nfs_gid_groups、playbook zabbix_nfs.yml)
+- この対応で、ほかの NFS ブートのホストでも、uid 105 のユーザー(zabbix)は、そのホストの gid 106 のグループの権限でファイルを読めるようになる
+- NFS ブートに移すホストでは、サービスのユーザーが「所属グループの権限で読むファイル」を持っていないかを、移行の前に確かめること(`id <ユーザー>` の groups と、nas001b の同じ uid のユーザーの所属グループを比べる)
+
 ## 4. ディスク使用率
 
 - 標準テンプレートのファイルシステムの自動検出は NFS を対象にしない。移行後、1時間以内に / が検出されなくなり、「FS [/]」の項目と障害の条件はすぐに無効になり、7日後に履歴ごと削除される(Zabbix の初期値)。障害は出ない
