@@ -478,6 +478,8 @@ nas001b が再起動で止まっている約2分の間、`/` を nas001 に置�
 
 ### 12.2 対応表(61個)
 
+2026-12-27 の追記: dhcp001b を NFS ブートに移したため、`バックアップ/バックアップ_毎月1日_05:00_dhcp001b`(dhcp001b 自身で backup_file.sh)を、`バックアップ/バックアップ_毎月1日_06:00_dhcp001b`(backup001 上で `backup_file_nfs.sh dhcp001`、記録は backup001 の /var/log/backup_file_dhcp001.log)に変えた。uuid は同じ。7.4 の表の `backup-1st-0500` の行と、下の表の `backup/backup-1st-0500` の行は、この変更の前の内容(docs/design/08_nfs_boot.md の 7章)
+
 | 変更前(グループ/名前) | 変更後(グループ/名前) |
 |---|---|
 | package/update-2sat-1500 | パッケージ更新/定期更新_第2土曜_15:00_ntp001,ntp002,ntp003,dhcp001b |

@@ -62,8 +62,8 @@ zabbix_maintenance_defs:
   #   日曜の再起動は 9〜15日・23〜29日の日曜だけだが、Zabbix ではその指定ができないため、毎週日曜で登録している
   #   時間帯の長さ: 再起動の2分前から、起動後 10 分の「has been restarted」の自動解決まで(20分。nas001b の回は NFS ブートの5台の再起動を含めて 25分)
   - name: reboot-sun-1st-0027
-    desc: "定期再起動(日曜・毎月1日 0:29 nas001b。NFS ブートの5台は nas001b の再起動に伴って 0:31 ごろ再起動することがある)"
-    host_names: [nas001b, ntp002, ntp003, ntp004, web001b, web002b]
+    desc: "定期再起動(日曜・毎月1日 0:29 nas001b。NFS ブートの6台は nas001b の再起動に伴って 0:31 ごろ再起動することがある)"
+    host_names: [nas001b, ntp002, ntp003, ntp004, web001b, web002b, dhcp001b]
     collect_data: true
     active_since: "2026-12-01 00:00"
     active_till: "2037-12-31 00:00"
