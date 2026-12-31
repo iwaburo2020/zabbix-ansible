@@ -49,7 +49,7 @@ zabbix_host_defs:
   nas001b:
     os: RaspberryPiOS
     groups: [Role/NAS]
-    templates: [Time-timesyncd, Base-rc-local, Role-NAS]
+    templates: [Time-timesyncd, Base-rc-local, Base-nfs-mount, Role-NAS]
   ntp001:
     os: RaspberryPiOS
     groups: [Role/NTP]
@@ -119,7 +119,7 @@ zabbix_host_defs:
   backup001:
     os: RaspberryPiOS
     groups: [Role/Backup]
-    templates: [Time-timesyncd, Base-rc-local]
+    templates: [Time-timesyncd, Base-rc-local, Base-nfs-mount]
     port: 10060                    # wap001b の nftables で 192.168.250.1:10050 へ転送
     icmp_template: ICMP-backup001  # 192.168.250.1 への ICMP(wap001b の ICMP 障害に依存)
   logbackup001:

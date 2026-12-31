@@ -176,10 +176,15 @@ zabbix_custom_templates:
   - name: Base-rc-local
     units: [rc-local.service]
   # /nfs/script(nas001b の共有スクリプト。/usr/local/script の実体)のマウントが外れたままの状態を検知する(2026-12-31 に追加)。
-  #   nfs-script.mount があるホスト(nas001b、backup001、proxyvm001b 以外の16台)にリンクする
+  #   nfs-script.mount があるホスト(16台)にリンクする。nas001b と backup001 は下の Base-nfs-mount。proxyvm001b(Windows)は /nfs/script を使わない
   #   外れていると、Rundeck のジョブが「/usr/local/script/… : not found」(終了コード 127)で失敗する(docs/design/04_monitoring.md の 7.3)
   - name: Base-nfs-script
     units: [nfs-script.mount]
+  # 上と同じ目的で、/nfs/script を nfs-script.mount 以外で持つ2台にリンクする(2026-12-31 に追加)。どのホストも /usr/local/script は /nfs/script へのリンク
+  #   backup001: /etc/fstab で nas001b の /nfs 全体を /nfs にマウントしている(nfs.mount)
+  #   nas001b  : /nfs/script を提供している側。自分のディスクを /nfs にマウントしている(nfs.mount)
+  - name: Base-nfs-mount
+    units: [nfs.mount]
   - name: Role-Zabbix
     units: [zabbix-server.service, apache2.service]
   - name: Role-DB
