@@ -28,7 +28,7 @@
 |---|---|---|---|---|---|---|
 | Zabbix server(raspberrypi-zabbix) | 127.0.0.1:10050 | Zabbix サーバー | Raspberry Pi OS | Zabbix servers、Role/Zabbix | Zabbix server health、Time-chrony、Base-nfs-script、Role-Zabbix | - |
 | raspberrypi-desktop | 192.168.200.4:10050 | Zabbix DB | Ubuntu | Role/DB | Time-timesyncd、Base-nfs-script、Role-DB、Role-Rundeck | - |
-| nas001b | 192.168.200.7:10050 | NAS/NFS サーバー | Raspberry Pi OS | Role/NAS | Time-timesyncd、Base-rc-local、Role-NAS | - |
+| nas001b | 192.168.200.7:10050 | NAS/NFS サーバー | Raspberry Pi OS | Role/NAS | Time-timesyncd、Base-rc-local、Base-nfs-mount、Role-NAS | - |
 | ntp001 | 192.168.200.9:10050 | NTP サーバー#1 | Raspberry Pi OS | Role/NTP | Time-chrony、Base-nfs-script、Role-NTP | - |
 | logbackup001 | 192.168.200.10:10050 | システムログ収集サーバー | AlmaLinux | Role/Log | Time-chrony、Base-nfs-script、Role-Log | {$TIME.CHRONY.UNIT}=chronyd.service |
 | ntp002 | 192.168.200.12:10050 | NTP サーバー#2 | Raspberry Pi OS | Role/NTP | Time-chrony、Base-nfs-script、Role-NTP | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
@@ -42,7 +42,7 @@
 | gps001b | 192.168.200.20:10050 | GPS モジュール接続サーバー | Raspberry Pi OS | Role/GPS | Time-chrony、Base-nfs-script、Role-GPS | - |
 | dhcp001b | 192.168.200.21:10050 | DHCP サーバー | Raspberry Pi OS | Role/DHCP | Time-timesyncd、Base-rc-local、Base-nfs-script、Role-DHCP | - |
 | wap001b | 192.168.200.22:10050 | 無線 LAN アクセスポイント | Raspberry Pi OS | Role/WAP | Time-chrony、Base-nfs-script、Role-WAP | - |
-| backup001 | 192.168.200.22:10060 | バックアップサーバー | Raspberry Pi OS | Role/Backup | Time-timesyncd、Base-rc-local | - |
+| backup001 | 192.168.200.22:10060 | バックアップサーバー | Raspberry Pi OS | Role/Backup | Time-timesyncd、Base-rc-local、Base-nfs-mount | - |
 | web001b | 192.168.200.24:10050 | Web サーバー#1(Apache) | Raspberry Pi OS | Role/Web | Time-timesyncd、Base-rc-local、Base-nfs-script、Role-Web-Apache | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
 | web002b | 192.168.200.25:10050 | Web サーバー#2(nginx) | Raspberry Pi OS | Role/Web | Time-timesyncd、Base-rc-local、Base-nfs-script、Role-Web-Nginx | {$VFS.FS.FSTYPE.MATCHES}(標準の値に vfat を追加) |
 

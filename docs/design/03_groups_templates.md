@@ -42,7 +42,8 @@
 | Time-chrony | ユニット(Passive) | {$TIME.CHRONY.UNIT} | {$TIME.CHRONY.UNIT}=chrony.service |
 | Time-timesyncd | ユニット(Passive) | systemd-timesyncd.service | - |
 | Base-rc-local | ユニット(Passive) | rc-local.service(起動時の /etc/rc.local の失敗を検知する。2026-12-26 に追加。リンク先は docs/design/09_autorestart.md の 2.1) | - |
-| Base-nfs-script | ユニット(Passive) | nfs-script.mount(/nfs/script のマウントが外れたままの状態を検知する。2026-12-31 に追加。リンク先は nas001b、backup001、proxyvm001b 以外の16台。04_monitoring.md の 7.3) | - |
+| Base-nfs-script | ユニット(Passive) | nfs-script.mount(/nfs/script のマウントが外れたままの状態を検知する。2026-12-31 に追加。リンク先は nfs-script.mount で /nfs/script をマウントしている16台。04_monitoring.md の 7.3) | - |
+| Base-nfs-mount | ユニット(Passive) | nfs.mount(目的は Base-nfs-script と同じ。2026-12-31 に追加。リンク先は backup001(/etc/fstab で nas001b の /nfs 全体をマウント)と nas001b(提供している側。自分のディスクを /nfs にマウント)。これで Linux の18台すべてで、/usr/local/script(/nfs/script へのリンク)の実体のマウントを監視する。proxyvm001b(Windows)は /nfs/script を使わない) | - |
 | Role-Zabbix | ユニット(Passive) | zabbix-server.service、apache2.service | - |
 | Role-DB | ユニット(Passive) | postgresql@18-main.service | - |
 | Role-NAS | ユニット(Passive) | smbd.service、nmbd.service、nfs-mountd.service、nfs-server.service | - |
