@@ -41,11 +41,11 @@ zabbix_host_defs:
     ip: 127.0.0.1                  # エージェント Server=127.0.0.1(パッケージ標準)
     os: RaspberryPiOS
     groups: [Zabbix servers, Role/Zabbix]
-    templates: [Zabbix server health, Time-chrony, Role-Zabbix]
+    templates: [Zabbix server health, Time-chrony, Base-nfs-script, Role-Zabbix]
   raspberrypi-desktop:
     os: Ubuntu
     groups: [Role/DB]
-    templates: [Time-timesyncd, Role-DB, Role-Rundeck]
+    templates: [Time-timesyncd, Base-nfs-script, Role-DB, Role-Rundeck]
   nas001b:
     os: RaspberryPiOS
     groups: [Role/NAS]
@@ -53,57 +53,57 @@ zabbix_host_defs:
   ntp001:
     os: RaspberryPiOS
     groups: [Role/NTP]
-    templates: [Time-chrony, Role-NTP]
+    templates: [Time-chrony, Base-nfs-script, Role-NTP]
   ntp002:
     os: RaspberryPiOS
     groups: [Role/NTP]
-    templates: [Time-chrony, Role-NTP]
+    templates: [Time-chrony, Base-nfs-script, Role-NTP]
     macros: *nfs_boot_macros
   ntp003:
     os: RaspberryPiOS
     groups: [Role/NTP]
-    templates: [Time-chrony, Role-NTP]
+    templates: [Time-chrony, Base-nfs-script, Role-NTP]
     macros: *nfs_boot_macros
   ntp004:
     os: RaspberryPiOS
     groups: [Role/NTP]
-    templates: [Time-chrony, Role-NTP]
+    templates: [Time-chrony, Base-nfs-script, Role-NTP]
     macros: *nfs_boot_macros
   gps001b:
     os: RaspberryPiOS
     groups: [Role/GPS]
-    templates: [Time-chrony, Role-GPS]
+    templates: [Time-chrony, Base-nfs-script, Role-GPS]
   web001b:
     os: RaspberryPiOS
     groups: [Role/Web]
-    templates: [Time-timesyncd, Base-rc-local, Role-Web-Apache]
+    templates: [Time-timesyncd, Base-rc-local, Base-nfs-script, Role-Web-Apache]
     macros: *nfs_boot_macros
   web002b:
     os: RaspberryPiOS
     groups: [Role/Web]
-    templates: [Time-timesyncd, Base-rc-local, Role-Web-Nginx]
+    templates: [Time-timesyncd, Base-rc-local, Base-nfs-script, Role-Web-Nginx]
     macros: *nfs_boot_macros
   dns001b:
     os: RaspberryPiOS
     groups: [Role/DNS]
-    templates: [Time-timesyncd, Base-rc-local, Role-DNS]
+    templates: [Time-timesyncd, Base-rc-local, Base-nfs-script, Role-DNS]
   dns002b:
     os: RaspberryPiOS
     groups: [Role/DNS]
-    templates: [Time-timesyncd, Base-rc-local, Role-DNS]
+    templates: [Time-timesyncd, Base-rc-local, Base-nfs-script, Role-DNS]
   cache001b:
     os: RaspberryPiOS
     groups: [Role/Cache]
-    templates: [Time-timesyncd, Base-rc-local, Role-Cache]
+    templates: [Time-timesyncd, Base-rc-local, Base-nfs-script, Role-Cache]
   dhcp001b:
     os: RaspberryPiOS
     groups: [Role/DHCP]
-    templates: [Time-timesyncd, Base-rc-local, Role-DHCP]
+    templates: [Time-timesyncd, Base-rc-local, Base-nfs-script, Role-DHCP]
     macros: *nfs_boot_macros
   proxy001b:
     os: RaspberryPiOS
     groups: [Role/Proxy]
-    templates: [Time-timesyncd, Base-rc-local, Role-Proxy-Linux]
+    templates: [Time-timesyncd, Base-rc-local, Base-nfs-script, Role-Proxy-Linux]
   proxyvm001b:
     os: Windows
     groups: [Role/Proxy]
@@ -115,7 +115,7 @@ zabbix_host_defs:
   wap001b:
     os: RaspberryPiOS
     groups: [Role/WAP]
-    templates: [Time-chrony, Role-WAP]
+    templates: [Time-chrony, Base-nfs-script, Role-WAP]
   backup001:
     os: RaspberryPiOS
     groups: [Role/Backup]
@@ -125,7 +125,7 @@ zabbix_host_defs:
   logbackup001:
     os: AlmaLinux
     groups: [Role/Log]
-    templates: [Time-chrony, Role-Log]
+    templates: [Time-chrony, Base-nfs-script, Role-Log]
     macros:
       - {macro: "{$TIME.CHRONY.UNIT}", value: chronyd.service}
 
