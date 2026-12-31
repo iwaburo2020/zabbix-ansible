@@ -1,6 +1,6 @@
 # 08. dhcp001b・wap001b を NFS ブートに移すときの影響(2026-12-20 の調査)
 
-移行の予定は無い(2026-12-19 の利用者の方針)。移すときに必要になる変更を記録する。(2026-12-27 追記: dhcp001b は 2026-12-27 に移した。記録は 7章。wap001b はまだ移していない)調査は生成AIが行い、実機の読み取りは利用者が実行した。実機は変更していない。
+移行の予定は無い(2026-12-19 の利用者の方針)。移すときに必要になる変更を記録する。(2026-12-27 追記: dhcp001b は 2026-12-27 に移した。記録は 7章。wap001b は 2026-12-31 に移した。記録は 8章)調査は生成AIが行い、実機の読み取りは利用者が実行した。実機は変更していない。
 
 対象にした範囲: Zabbix エージェントが導入済みの状態で移すことによる影響と、Ansible・Rundeck の接続設定。nas001b の停止・再起動に連動して止まること、サーバー上のサービスが動くことは、利用者が認識済みのため対象にしていない。
 
@@ -117,3 +117,37 @@
 - メンテナンス期間: reboot-sun-1st-0027(nas001b の再起動の時間帯)の対象に dhcp001b を加えた(5章)。dhcp001b 自身の定期再起動(3:59)の時間帯は変えていない
 - バックアップのジョブ: dhcp001b 自身で backup_file.sh を実行する形(毎月1日 5:00)から、backup001 上で `backup_file_nfs.sh dhcp001` を実行する形(毎月1日 6:00。既存の5台の 3:30〜5:30 の次の枠。時刻は生成AIの設計)に変えた(6章)。backup_file_nfs.sh は引数の名前(nas001b のディレクトリ名)を取り、ホスト名ごとの分岐は無い(2026-12-27 に利用者が読み取り)
 - dhcp001b は、nas001b の定期再起動(日曜・毎月1日 0:29)に伴って再起動することがある(既存の5台と同じ)。その間は DHCP が止まる
+
+## 8. wap001b の移行の記録(2026-12-31)
+
+移行の方法は dhcp001b のとき(7章)と同じ。コマンドと Zabbix・Rundeck 側の変更は生成AIが作り、実機の作業は利用者が行った。
+
+### 8.1 移行の前の読み取り(wap001b。2026-12-31)
+
+- NetworkManager の接続 eth0 は固定で 192.168.100.22/24、ゲートウェイ 192.168.100.1、DNS 192.168.100.18・192.168.100.19(cmdline.txt の ip= の値と同じ)
+- 192.168.100.0/24 への送信は eth0(metric 100)が br0(192.168.100.29、metric 425)より優先で、nas001b(192.168.100.7)あては eth0・192.168.100.22 から出る
+- サービス用のユーザーで、所属グループの権限でファイルを読むのは zabbix(uid 105、adm)だけ。nas001b の uid 105(zabbix105)は adm に所属済みで、nas001b への追加は不要だった
+- カーネル 6.18.65+rpt-rpi-2712 は CONFIG_NFS_FS・CONFIG_NFS_V3・CONFIG_ROOT_NFS・CONFIG_IP_PNP・CONFIG_MACB が y。initramfs(initramfs_2712、MODULES=dep で作られたもの)に scripts/nfs、ipconfig、nfsmount がある。initramfs は作り直していない
+
+### 8.2 行ったこと
+
+| 順 | 場所 | 内容 |
+|---|---|---|
+| 1 | wap001b | /etc/initramfs-tools/initramfs.conf を MODULES=dep から MODULES=most に変更(コピーは initramfs.conf.bk20261231)。/boot/firmware/cmdline.txt のコピー(cmdline.txt.bk20261231)と、NFS ブート用の cmdline.txt.nfs の作成 |
+| 2 | humidai002 | Zabbix のメンテナンス期間 nfs-boot-wap001b(wap001b と backup001、4時間)を API で登録 |
+| 3 | backup001、wap001b | backup001、wap001b の順に停止(利用者が root で make_flagfile.sh、touch /var/tmp/stop、stop.sh shutdown を実行)。backup001 の USB ケーブルを USB ハブ側で抜き、wap001b の microSD を nas001b に接続 |
+| 4 | nas001b | `mount -o ro /dev/disk/by-partuuid/0d19bb8b-02 /mnt/sd1`、`rsync -aHAXx --numeric-ids /mnt/sd1/ /nfs/wap001/`(97,055 個、4,288,950,580 バイト、終了コード 0)。/etc/exports の /nfs/wap001(192.168.100.22 向け)は変更していない |
+| 5 | nas001b | microSD の起動用の領域(0d19bb8b-01)の cmdline.txt を cmdline.txt.nfs の内容に置き換え |
+| 6 | wap001b | microSD を戻して起動(19:56)。"/" は 192.168.100.7:/nfs/wap001。hostapd、chrony、nftables、rc-local、zabbix-agent2、nfs-script.mount は active。zabbix ユーザーは /var/log/syslog を読める |
+| 7 | backup001 | USB ケーブルを USB ハブに挿して起動(20:01)。/nfs と /nfs/backup のマウント、nfs.mount、rc-local、systemd-timesyncd、zabbix-agent2 は active |
+
+- 移行後の cmdline.txt(1行): `console=serial0,115200 console=tty1 root=/dev/nfs nfsroot=192.168.100.7:/nfs/wap001,rsize=32768,wsize=32768,tcp,vers=3 rw ip=192.168.100.22:192.168.100.7:192.168.100.1:255.255.255.0:wap001:eth0:off:192.168.100.18:192.168.100.19 rootfstype=ext4 fsck.repair=yes rootwait cfg80211.ieee80211_regdom=JP ipv6.disable=1`
+- microSD の "/"(0d19bb8b-02)は消していない。cmdline.txt を cmdline.txt.bk20261231 に戻すと、microSD から起動する
+
+### 8.3 Zabbix・Rundeck 側の変更(生成AIの設計)
+
+- ディスク監視: wap001b に macros: *nfs_boot_macros を付けた(/boot/firmware を監視する)
+- メンテナンス期間: reboot-sun-1st-0027(nas001b の再起動の時間帯)の対象に wap001b と backup001 を、reboot-sun-1st-0057 の対象に wap001b を加えた。reboot-sat-eom-2357(wap001b の 23:59)は無くした
+- 定期再起動: wap001b を、23:59(第2土曜・第4土曜・月末日)から、nas001b の再起動(0:29)のあとの 0:59(翌日)に移した。「再起動_第2・第4土曜の翌日_00:59_ntp001,dns001b,wap001b」「再起動_毎月1日_00:59_ntp001,dns001b,wap001b」の対象に加え、23:59 の3つのジョブは Rundeck から削除した(rundeck_jobs_removed)。理由: nas001b の再起動の間、NFS ブートのサーバーは "/" を読み書きできないため。ほかの NFS ブートのサーバー(1:59〜3:59)とそろえた
+- バックアップ: 「バックアップ_毎月1日_01:00_gps001b,wap001b」から wap001b を外し(名前は「バックアップ_毎月1日_01:00_gps001b」)、backup001 上で `backup_file_nfs.sh wap001` を実行する「バックアップ_毎月1日_11:00_wap001b」を加えた。11:00 は、backup001 の root の crontab に残っている行(コメントにした `00 11 1 * * … backup_file_nfs.sh wap001`)の時刻
+- ログ監視: dhcp001b の Kea が NFS ブートでの起動直後に記録した DHCP4_BUFFER_RECEIVE_FAIL(Truncated DHCPv4 packet。2026-12-27 13:58 の2行)を、収集の対象から外した(zabbix_log_exclude)。microSD で起動していた 11/10 以降の7回の起動では記録が無く、DHCP の動作には影響しない

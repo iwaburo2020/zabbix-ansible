@@ -27,6 +27,17 @@ rundeck_job_notification:
       configuration:
         target: zabbix
 
+# 無くしたジョブ(Rundeck に残っていれば、rundeck_jobs.yml が削除する。削除すると、そのジョブの実行の記録も Rundeck から消える)
+#   2026-12-31: wap001b を NFS ブートに移し、定期再起動を nas001b の再起動(0:29)のあとの 0:59 に移した
+#   (「再起動_第2・第4土曜の翌日_00:59_…」「再起動_毎月1日_00:59_…」の対象に wap001b を加えた)ため、23:59 の3つを無くした
+rundeck_jobs_removed:
+  - name: "再起動_第2土曜_23:59_wap001b"
+    uuid: 303da8f6-f52d-4749-b0fb-70104882900c
+  - name: "再起動_第4土曜_23:59_wap001b"
+    uuid: e3e71c18-a451-4226-bcc9-949ff6dee28f
+  - name: "再起動_月末日_23:59_wap001b"
+    uuid: d490fbf0-3ece-4b4d-9088-3bf6fd756d68
+
 rundeck_jobs:
   - name: "定期更新_第2土曜_15:00_ntp001,ntp002,ntp003,dhcp001b"
     group: パッケージ更新
@@ -154,7 +165,7 @@ rundeck_jobs:
       commands:
         - exec: "sudo /bin/sh -c /usr/local/script/package_fullupdate.sh > /dev/null"
 
-  - name: "再起動_第2・第4土曜の翌日_00:59_ntp001,dns001b"
+  - name: "再起動_第2・第4土曜の翌日_00:59_ntp001,dns001b,wap001b"
     group: 定期再起動
     uuid: d048c614-410d-45eb-9ba8-1c42b4ef9573
     description: "日曜の 00:58 に make_flagfile.sh(9〜15日だけ)、00:59 に stop.sh reboot(9〜15日・23〜29日)。00:57 に起動し、対象ホストの時計で待つ"
@@ -164,9 +175,9 @@ rundeck_jobs:
     schedule:
       crontab: "0 57 0 ? * 1 *"
     nodefilters:
-      filter: "name: ntp001,dns001b"
+      filter: "name: ntp001,dns001b,wap001b"
       dispatch:
-        threadcount: "2"
+        threadcount: "3"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
@@ -242,7 +253,7 @@ rundeck_jobs:
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]) t=$(( $(date -d 03:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null ;; *) echo skip: day $d ;; esac"
         - exec: "d=$(date +%-d); case $d in 9|1[0-5]|2[3-9]) t=$(( $(date -d 03:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null ;; *) echo skip: day $d ;; esac"
 
-  - name: "再起動_毎月1日_00:59_ntp001,dns001b"
+  - name: "再起動_毎月1日_00:59_ntp001,dns001b,wap001b"
     group: 定期再起動
     uuid: 9416a0ea-7775-4378-b397-89866855caab
     description: "毎月1日の 00:58 に make_flagfile.sh、00:59 に stop.sh reboot。00:57 に起動し、対象ホストの時計で待つ"
@@ -252,9 +263,9 @@ rundeck_jobs:
     schedule:
       crontab: "0 57 0 1 * ? *"
     nodefilters:
-      filter: "name: ntp001,dns001b"
+      filter: "name: ntp001,dns001b,wap001b"
       dispatch:
-        threadcount: "2"
+        threadcount: "3"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
@@ -710,7 +721,7 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 23:15 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 23:20 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: "バックアップ_毎月1日_01:00_gps001b,wap001b"
+  - name: "バックアップ_毎月1日_01:00_gps001b"
     group: バックアップ
     uuid: 4230d172-20c3-4519-a8d1-f2ff4a6f6f2d
     description: "バックアップ(各ホストで backup_file.sh を実行)。毎月1日 01:00"
@@ -720,9 +731,9 @@ rundeck_jobs:
     schedule:
       crontab: "0 0 1 1 * ? *"
     nodefilters:
-      filter: "name: gps001b,wap001b"
+      filter: "name: gps001b"
       dispatch:
-        threadcount: "2"
+        threadcount: "1"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
@@ -838,71 +849,6 @@ rundeck_jobs:
         - exec: "t=$(( $(date -d 23:28 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
         - exec: "t=$(( $(date -d 23:29 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
 
-  - name: "再起動_第2土曜_23:59_wap001b"
-    group: 定期再起動
-    uuid: 303da8f6-f52d-4749-b0fb-70104882900c
-    description: "第2土曜の 23:58 に make_flagfile.sh、23:59 に stop.sh reboot。23:57 に起動し、対象ホストの時計で待つ"
-    loglevel: INFO
-    executionEnabled: true
-    scheduleEnabled: true
-    schedule:
-      crontab: "0 57 23 ? * 7#2 *"
-    nodefilters:
-      filter: "name: wap001b"
-      dispatch:
-        threadcount: "1"
-        keepgoing: true
-    nodesSelectedByDefault: true
-    sequence:
-      keepgoing: true
-      strategy: node-first
-      commands:
-        - exec: "t=$(( $(date -d 23:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
-        - exec: "t=$(( $(date -d 23:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
-
-  - name: "再起動_第4土曜_23:59_wap001b"
-    group: 定期再起動
-    uuid: e3e71c18-a451-4226-bcc9-949ff6dee28f
-    description: "第4土曜の 23:59 に stop.sh reboot(フラグ作成なし)。23:58 に起動し、対象ホストの時計で待つ"
-    loglevel: INFO
-    executionEnabled: true
-    scheduleEnabled: true
-    schedule:
-      crontab: "0 58 23 ? * 7#4 *"
-    nodefilters:
-      filter: "name: wap001b"
-      dispatch:
-        threadcount: "1"
-        keepgoing: true
-    nodesSelectedByDefault: true
-    sequence:
-      keepgoing: true
-      strategy: node-first
-      commands:
-        - exec: "t=$(( $(date -d 23:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
-
-  - name: "再起動_月末日_23:59_wap001b"
-    group: 定期再起動
-    uuid: d490fbf0-3ece-4b4d-9088-3bf6fd756d68
-    description: "月末日の 23:58 に make_flagfile.sh、23:59 に stop.sh reboot。23:57 に起動し、対象ホストの時計で待つ"
-    loglevel: INFO
-    executionEnabled: true
-    scheduleEnabled: true
-    schedule:
-      crontab: "0 57 23 L * ? *"
-    nodefilters:
-      filter: "name: wap001b"
-      dispatch:
-        threadcount: "1"
-        keepgoing: true
-    nodesSelectedByDefault: true
-    sequence:
-      keepgoing: true
-      strategy: node-first
-      commands:
-        - exec: "t=$(( $(date -d 23:58 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/make_flagfile.sh > /dev/null"
-        - exec: "t=$(( $(date -d 23:59 +%s) - $(date +%s) )); if [ $t -gt 0 ]; then sleep $t; else echo late: $t sec; fi; sudo /usr/local/script/stop.sh reboot > /dev/null"
-
   - name: "再起動_月末日_23:59_logbackup001"
     group: 定期再起動
     uuid: 5c5fedb7-e35f-4c2d-b610-785ef7762b54
@@ -966,6 +912,27 @@ rundeck_jobs:
       strategy: node-first
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh dhcp001 | sudo tee -a /var/log/backup_file_dhcp001.log > /dev/null"
+
+  - name: "バックアップ_毎月1日_11:00_wap001b"
+    group: バックアップ
+    uuid: 9cba806f-1596-409f-ba86-ddcb4f60b456
+    description: "wap001b のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 11:00"
+    loglevel: INFO
+    executionEnabled: true
+    scheduleEnabled: true
+    schedule:
+      crontab: "0 0 11 1 * ? *"
+    nodefilters:
+      filter: "name: backup001"
+      dispatch:
+        threadcount: "1"
+        keepgoing: true
+    nodesSelectedByDefault: true
+    sequence:
+      keepgoing: false
+      strategy: node-first
+      commands:
+        - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh wap001 | sudo tee -a /var/log/backup_file_wap001.log > /dev/null"
 
   - name: "定期更新_第2土曜_17:00_nas001b"
     group: パッケージ更新

@@ -50,6 +50,10 @@ zabbix_log_exclude:
   - 'fwupd\[\d+\]: .*FuPluginTpm +failed to load eventlog'
   # Kea の DhcpLFC の統計(errors: 0. のときだけ外す)
   - 'DhcpLFC: INFO +\[DhcpLFC\.\d+\] LFC_(WRITE|READ)_STATS Leases: \d+, attempts: \d+, errors: 0\.'
+  # Kea の起動直後の DHCP4_BUFFER_RECEIVE_FAIL(Truncated DHCPv4 packet)。Kea は起動時、受信用のソケットを全パケットを受ける状態で開いてから
+  # DHCP だけに絞る(Kea 2.6 の pkt_filter_lpf.cc)。その間に届いた DHCP 以外のパケットを、短すぎるとして捨てた記録。
+  # dhcp001b を NFS ブートにしてから出る("/" の読み書きの TCP 通信が常に流れているため。2026-12-27 13:58 の2行)。DHCP の動作には影響しない
+  - 'kea-dhcp4\[\d+\]: ERROR .*DHCP4_BUFFER_RECEIVE_FAIL error on attempt to receive packet: Truncated DHCPv4 packet \(len=\d+\) received'
   # named の DNS format error(invalid response)
   - 'named\[\d+\]: DNS format error from \S+ resolving '
   # named の起動時の構成オプションの行

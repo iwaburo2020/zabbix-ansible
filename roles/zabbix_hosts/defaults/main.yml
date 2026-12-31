@@ -116,6 +116,7 @@ zabbix_host_defs:
     os: RaspberryPiOS
     groups: [Role/WAP]
     templates: [Time-chrony, Base-nfs-script, Role-WAP]
+    macros: *nfs_boot_macros
   backup001:
     os: RaspberryPiOS
     groups: [Role/Backup]

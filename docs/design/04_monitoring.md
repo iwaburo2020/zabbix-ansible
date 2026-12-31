@@ -71,14 +71,13 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 
 | メンテナンス名 | 時間帯 | 日 | 対象 |
 |---|---|---|---|
-| reboot-sun-1st-0027 | 0:27 から 25分 | 毎週日曜、毎月1日 | nas001b、ntp002、ntp003、ntp004、web001b、web002b |
-| reboot-sun-1st-0057 | 0:57 から 20分 | 毎週日曜、毎月1日 | ntp001、dns001b |
+| reboot-sun-1st-0027 | 0:27 から 25分 | 毎週日曜、毎月1日 | nas001b、ntp002、ntp003、ntp004、web001b、web002b、dhcp001b、wap001b、backup001(dhcp001b は 2026-12-27、wap001b・backup001 は 2026-12-31 に追加) |
+| reboot-sun-1st-0057 | 0:57 から 20分 | 毎週日曜、毎月1日 | ntp001、dns001b、wap001b(2026-12-31 に追加) |
 | reboot-sun-1st-0157 | 1:57 から 20分 | 毎週日曜、毎月1日 | ntp002、Zabbix server(raspberrypi-zabbix)、dns002b |
 | reboot-sun-1st-0257 | 2:57 から 20分 | 毎週日曜、毎月1日 | ntp003、cache001b、dns001b、dns002b(cache001b の再起動中に named の query failed (timed out) が出る。2026-12-13 に追加) |
 | reboot-sun-1st-0357 | 3:57 から 20分 | 毎週日曜、毎月1日 | ntp004、web001b、web002b、dhcp001b |
 | reboot-sun-1st-0557 | 5:57 から 20分 | 毎週日曜、毎月1日 | proxy001b |
 | reboot-sat-eom-2327 | 23:27 から 20分 | 第2土曜、第4土曜、月末日 | backup001、wap001b(backup001 の再起動で usb0 が Link down になる) |
-| reboot-sat-eom-2357 | 23:57 から 20分 | 第2土曜、第4土曜、月末日 | wap001b |
 | reboot-eom-2357 | 23:57 から 20分 | 月末日 | logbackup001 |
 | reboot-eom-2157 | 21:57 から 20分 | 月末日 | raspberrypi-desktop |
 
