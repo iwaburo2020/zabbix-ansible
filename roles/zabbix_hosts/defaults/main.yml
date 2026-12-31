@@ -99,6 +99,7 @@ zabbix_host_defs:
     os: RaspberryPiOS
     groups: [Role/DHCP]
     templates: [Time-timesyncd, Base-rc-local, Role-DHCP]
+    macros: *nfs_boot_macros
   proxy001b:
     os: RaspberryPiOS
     groups: [Role/Proxy]

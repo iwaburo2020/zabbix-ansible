@@ -1,6 +1,6 @@
 # 08. dhcp001b・wap001b を NFS ブートに移すときの影響(2026-12-20 の調査)
 
-移行の予定は無い(2026-12-19 の利用者の方針)。移すときに必要になる変更を記録する。調査は生成AIが行い、実機の読み取りは利用者が実行した。実機は変更していない。
+移行の予定は無い(2026-12-19 の利用者の方針)。移すときに必要になる変更を記録する。(2026-12-27 追記: dhcp001b は 2026-12-27 に移した。記録は 7章。wap001b はまだ移していない)調査は生成AIが行い、実機の読み取りは利用者が実行した。実機は変更していない。
 
 対象にした範囲: Zabbix エージェントが導入済みの状態で移すことによる影響と、Ansible・Rundeck の接続設定。nas001b の停止・再起動に連動して止まること、サーバー上のサービスが動くことは、利用者が認識済みのため対象にしていない。
 
@@ -63,3 +63,57 @@
 - パッケージ更新と再起動のジョブは、変更不要
 - バックアップは、今は2台が自分自身で実行している(`backup-1st-0100` に wap001b、`backup-1st-0500` に dhcp001b)。既存の5台にはこの形のジョブが無く、backup001 上の `backup_file_nfs.sh <ホスト>` で取得している(`backup-nfs-<ホスト>-1st-<時刻>`)
 - 移すときは、2台も同じ形に切り替える(vars/rundeck_jobs.yml)。`backup_file_nfs.sh` の中身はリポジトリに無く、2台を引数に取れるかは未確認
+
+## 7. dhcp001b の移行の記録(2026-12-27)
+
+移行の方法は利用者が示したもの(既存の5台と同じ方法)。コマンドと Zabbix・Rundeck 側の変更は生成AIが作り、実機の作業は利用者が行った。機器の構成は、利用者が実機で読み取った表示から書いている。
+
+### 7.1 実機の構成(2026-12-27 の読み取り)
+
+| ホスト | 機種 | NIC | "/" |
+|---|---|---|---|
+| web001b(手本) | Raspberry Pi 4B | eth0 オンボード(bcmgenet)192.168.100.24、eth1 USB(ax88179_178a)192.168.200.24 | 192.168.100.7:/nfs/web001 |
+| dhcp001b(OS のホスト名は dhcp001) | Raspberry Pi 4B | eth0 オンボード(bcmgenet)192.168.100.21(既定の経路 192.168.100.1)、eth1 USB(ax88179_178a)192.168.200.21 | 移行前は microSD の /dev/mmcblk0p2、移行後は 192.168.100.7:/nfs/dhcp001 |
+| wap001b(OS のホスト名は wap001) | Raspberry Pi 5 | eth0 オンボード(macb)192.168.100.22(既定の経路 192.168.100.1)、eth1 PCIe(r8169)アドレスなし(br0 の一員)、eth2 PCIe(r8169)192.168.200.22、br0 192.168.100.29、wlan0 内蔵無線(hostapd)、usb0 USB(cdc_ether)192.168.250.2/30・10.12.194.5/28(backup001 との接続) | microSD の /dev/mmcblk0p2(未移行) |
+| nas001b | - | eth0 192.168.100.7、eth1 192.168.200.7 | /nfs は /dev/sdb1 |
+
+- dhcp001b は /dev/sda1 を /mnt/usbssd にマウントしている(PostgreSQL のデータ /mnt/usbssd/postgresql/17)。NFS には移していない
+- dhcp001b の NetworkManager の接続の定義 eth0 は、192.168.100.21/24・ゲートウェイ 192.168.100.1 で、cmdline.txt の ip= の値と同じ
+- Raspberry Pi のカーネルは、NFS(CONFIG_NFS_FS、CONFIG_ROOT_NFS)とオンボード NIC(CONFIG_BCMGENET、CONFIG_MACB)を本体に組み込んでいる(raspberrypi/linux の rpi-6.18.y の bcm2711_defconfig・bcm2712_defconfig)。USB と PCIe の NIC(ax88179_178a、r8169)はモジュール
+
+### 7.2 利用者の移行の方法
+
+- NFS ブートは、オンボード NIC のネットワークでだけ起動できる(ntp00X は 192.168.200.X、web001・web002 は 192.168.100.X をマウントしている)
+- "/" のコピーのため、対象のサーバーは停止する(wap001b のときは、その影響で backup001 も停止する)
+- 対象のサーバーの microSD を nas001b に接続してマウントし、rsync で nas001b の /nfs/<名前> にコピーする
+- コピーの間に nas001b の /etc/exports を直し、コピーのあとで cmdline.txt を NFS ブートの内容に変える
+- 作業の前に、Zabbix のメンテナンス期間を登録する
+
+### 7.3 行ったこと
+
+| 順 | 場所 | 内容 |
+|---|---|---|
+| 1 | dhcp001b | /etc/initramfs-tools/initramfs.conf を MODULES=dep から MODULES=most に変更(コピーは initramfs.conf.bk20261227)。生成AIが update-initramfs -u -k all も手順に入れたが、移行には不要だった(今までの移行では行っていない、と利用者が指摘。作り直しは正常に終わり、害は無い) |
+| 2 | dhcp001b | /boot/firmware/cmdline.txt のコピー(cmdline.txt.bk20261227)と、NFS ブート用の cmdline.txt.nfs の作成 |
+| 3 | humidai002 | Zabbix のメンテナンス期間 nfs-boot-dhcp001b(dhcp001b、4時間)を API で登録 |
+| 4 | dhcp001b | 停止。microSD を nas001b に接続 |
+| 5 | nas001b | `mount -o ro /dev/disk/by-partuuid/283fe9a0-02 /mnt/sd1`、`rsync -aHAXx --numeric-ids /mnt/sd1/ /nfs/dhcp001/`(100,521 個、8,576MB、終了コード 0) |
+| 6 | nas001b | /etc/exports の /nfs/dhcp001 の行の接続元を 192.168.200.21 から 192.168.100.21 に変更(コピーは /etc/exports.bk20261227)、`exportfs -ra` |
+| 7 | nas001b | microSD の起動用の領域(283fe9a0-01)の cmdline.txt を cmdline.txt.nfs の内容に置き換え |
+| 8 | dhcp001b | microSD を戻して起動(13:58 に nas001b が 192.168.100.21 からのマウントを受け付けた) |
+
+- 移行後の cmdline.txt(1行): `console=serial0,115200 console=tty1 root=/dev/nfs nfsroot=192.168.100.7:/nfs/dhcp001,rsize=32768,wsize=32768,tcp,vers=3 rw ip=192.168.100.21:192.168.100.7:192.168.100.1:255.255.255.0:dhcp001:eth0:off:192.168.100.18:192.168.100.19 rootfstype=ext4 fsck.repair=yes rootwait cfg80211.ieee80211_regdom=JP ds=nocloud;i=rpi-imager-1775297297421 ipv6.disable=1`
+- microSD の "/"(283fe9a0-02)は消していない。cmdline.txt を cmdline.txt.bk20261227 に戻すと、移行前の状態で microSD から起動する
+- /etc/fstab の microSD の "/" の行は、web001b と同じく残したまま
+
+### 7.4 起動後に出た問題と対応
+
+- PostgreSQL が起動に失敗した。原因と対応は 3.1(nas001b にグループ nfsgid106 とユーザー zabbix106 を追加、site-services を起動し直し)
+- 対応後、site-services、kea-dhcp4-server、kea-ctrl-agent、isc-stork-agent、isc-stork-server、postgresql@17-main、zabbix-agent2 は active。zabbix ユーザーは /var/log/syslog を読める
+
+### 7.5 Zabbix・Rundeck 側の変更
+
+- ディスク監視: dhcp001b に macros: *nfs_boot_macros を付けた(roles/zabbix_hosts/defaults/main.yml)。/boot/firmware を監視する(4章)
+- メンテナンス期間: reboot-sun-1st-0027(nas001b の再起動の時間帯)の対象に dhcp001b を加えた(5章)。dhcp001b 自身の定期再起動(3:59)の時間帯は変えていない
+- バックアップのジョブ: dhcp001b 自身で backup_file.sh を実行する形(毎月1日 5:00)から、backup001 上で `backup_file_nfs.sh dhcp001` を実行する形(毎月1日 6:00。既存の5台の 3:30〜5:30 の次の枠。時刻は生成AIの設計)に変えた(6章)。backup_file_nfs.sh は引数の名前(nas001b のディレクトリ名)を取り、ホスト名ごとの分岐は無い(2026-12-27 に利用者が読み取り)
+- dhcp001b は、nas001b の定期再起動(日曜・毎月1日 0:29)に伴って再起動することがある(既存の5台と同じ)。その間は DHCP が止まる

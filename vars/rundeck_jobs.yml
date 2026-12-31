@@ -946,17 +946,17 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
 
-  - name: "バックアップ_毎月1日_05:00_dhcp001b"
+  - name: "バックアップ_毎月1日_06:00_dhcp001b"
     group: バックアップ
     uuid: ca952ec5-916a-4ef4-928f-f03eaad05f00
-    description: "バックアップ(各ホストで backup_file.sh を実行)。毎月1日 05:00"
+    description: "dhcp001b のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 06:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
     schedule:
-      crontab: "0 0 5 1 * ? *"
+      crontab: "0 0 6 1 * ? *"
     nodefilters:
-      filter: "name: dhcp001b"
+      filter: "name: backup001"
       dispatch:
         threadcount: "1"
         keepgoing: true
@@ -965,7 +965,7 @@ rundeck_jobs:
       keepgoing: false
       strategy: node-first
       commands:
-        - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
+        - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh dhcp001 | sudo tee -a /var/log/backup_file_dhcp001.log > /dev/null"
 
   - name: "定期更新_第2土曜_17:00_nas001b"
     group: パッケージ更新
