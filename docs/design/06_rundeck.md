@@ -350,7 +350,7 @@ nas001b が再起動で止まっている約2分の間、`/` を nas001 に置�
 | 場所 | 内容 |
 |---|---|
 | Rundeck のジョブ(61個) | 開始(onstart)・成功(onsuccess)・失敗(onfailure)のときに、通知プラグイン `ZabbixSenderNotification` を呼ぶ。定義は `vars/rundeck_jobs.yml` の `rundeck_job_notification` の1か所で、`rundeck_jobs.yml` が登録のときに全ジョブへ付ける(ジョブごとには書かない) |
-| 通知プラグイン | raspberrypi-desktop の `/var/lib/rundeck/libext/ZabbixSenderNotification.groovy`(リポジトリの `files/ZabbixSenderNotification.groovy`。Rundeck 公式の Groovy 製プラグインの形式)。`/usr/bin/zabbix_sender` を呼んで値を送る |
+| 通知プラグイン | raspberrypi-desktop の `/var/lib/rundeck/libext/ZabbixSenderNotification.groovy`(リポジトリの `files/ZabbixSenderNotification.groovy`。Rundeck 公式の Groovy 製プラグインの形式)。`/usr/bin/zabbix_sender` を呼んで値を送る。送れなかった値は送り直す(11.3) |
 | 送信コマンド | raspberrypi-desktop の `zabbix-sender` 8.0.0(2026-12-19 に 7.0.32 から更新。エージェントと同じ Zabbix 公式リポジトリ)。送り先は Zabbix サーバー 192.168.200.3 の 10051 番。API のトークンは使わない |
 | Zabbix 側 | 独自テンプレート Role-Rundeck を raspberrypi-desktop にリンク(03_groups_templates.md)。項目は Zabbix トラッパー、文字列、履歴 90日 |
 
@@ -379,6 +379,14 @@ nas001b が再起動で止まっている約2分の間、`/` を nas001 に置�
 
 - ジョブを追加・変更するときは、今までどおり `vars/rundeck_jobs.yml` に書いて `rundeck_jobs.yml` を実行する。通知は自動で付く
 - 通知の送信に失敗しても、ジョブの結果は変わらない(Rundeck 6.3.0 のソースで確認)。失敗は raspberrypi-desktop の `/var/log/rundeck/service.log` に記録される
+- 送信に失敗した値は捨てずに送り直す(2026-12-31 に追加。生成AIの設計)
+  - 経緯: raspberrypi-zabbix を再起動するジョブ(日曜と毎月1日の 1:59)では、成功の通知が Zabbix サーバーの停止中に送られて届かず、「Rundeck job running」(情報)が、同じ名称のジョブの次の通知まで残っていた(04_monitoring.md の 7.3 の 2026-12-27 の行)
+  - 動き: 送る値を、発生時刻と一緒に raspberrypi-desktop の `/var/lib/rundeck/zabbix_sender_notification.spool` に1行ずつ追記し、たまっている行を古い順にまとめて送る(`zabbix_sender -z 192.168.200.3 -T -N -i <ファイル>`。1行は `"raspberrypi-desktop" <キー> <秒> <ナノ秒> "<値>"`)。送れたらファイルを空にする。Zabbix には、届いた時刻ではなく発生時刻で記録される
+  - 送れなかったとき: 行を残し、30 秒おきに 20 回(10 分)まで送り直す。それでも送れなければ、次の通知(どのジョブでもよい)のときに一緒に送る。ファイルは Rundeck や raspberrypi-desktop の再起動をまたいで残る。2,000 行を超えた分は古い行から捨てる
+  - 古い順にまとめて送る理由: 開始と成功が別々に送り直されて順番が入れ替わると、成功のあとに開始が届いて「Rundeck job running」が残るため(zabbix_sender の説明でも、障害の条件がある項目には時刻が増える順に送ることとされている)
+  - 送り直しを別のスレッドで行う理由: Rundeck は通知をジョブの処理と同じ流れで呼ぶ(NotificationService の asyncTriggerJobNotification。別スレッドにする設定のときも 120 秒で打ち切る)ため、プラグインの中で待つとジョブの終了が遅れる(Rundeck のソースで確認)
+  - zabbix_sender の終了コード 2(届いたが、Zabbix が受け付けなかった値がある)は、届いたものとして扱い、行を残さない
+  - ファイルに書けないなどの異常のときは、変更前と同じく、その場で1回だけ送る
 - プラグインのファイルを変えたときは `rundeck_zabbix_notify_plugin.yml` を実行する。Rundeck の再起動が入るため、毎時 05〜50 分で、実行中のジョブが無いときだけ進む(満たさないときは何も変更せずに止まる)。再起動後に Rundeck がプラグインを認識しなかった場合は、ファイルを削除して再起動し、元の状態に戻す
 - 動作を確かめるときは `rundeck_zabbix_notify_test.yml` を実行する。試験用のジョブ notify-test(ntp004 で `test <オプション result の値> = ok` を実行)を登録し、失敗(result=ng)・成功(result=ok)の順に2回実行して削除する。失敗の障害とメールが出て、2回目の成功で解決する(障害は残らない)
 - 通知の `configuration` の `target: zabbix` は、プラグインが使わない値。設定が空だと Rundeck が通知を処理できないため、1つ入れている(Rundeck 6.3.0 のソースで確認)
