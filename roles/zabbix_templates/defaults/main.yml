@@ -175,6 +175,11 @@ zabbix_custom_templates:
   #   /etc/rc.local が systemd-timesyncd を起動している Raspberry Pi OS のホストにリンクする(docs/design/09_autorestart.md)
   - name: Base-rc-local
     units: [rc-local.service]
+  # /nfs/script(nas001b の共有スクリプト。/usr/local/script の実体)のマウントが外れたままの状態を検知する(2026-12-31 に追加)。
+  #   nfs-script.mount があるホスト(nas001b、backup001、proxyvm001b 以外の16台)にリンクする
+  #   外れていると、Rundeck のジョブが「/usr/local/script/… : not found」(終了コード 127)で失敗する(docs/design/04_monitoring.md の 7.3)
+  - name: Base-nfs-script
+    units: [nfs-script.mount]
   - name: Role-Zabbix
     units: [zabbix-server.service, apache2.service]
   - name: Role-DB

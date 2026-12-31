@@ -42,6 +42,7 @@
 | Time-chrony | ユニット(Passive) | {$TIME.CHRONY.UNIT} | {$TIME.CHRONY.UNIT}=chrony.service |
 | Time-timesyncd | ユニット(Passive) | systemd-timesyncd.service | - |
 | Base-rc-local | ユニット(Passive) | rc-local.service(起動時の /etc/rc.local の失敗を検知する。2026-12-26 に追加。リンク先は docs/design/09_autorestart.md の 2.1) | - |
+| Base-nfs-script | ユニット(Passive) | nfs-script.mount(/nfs/script のマウントが外れたままの状態を検知する。2026-12-31 に追加。リンク先は nas001b、backup001、proxyvm001b 以外の16台。04_monitoring.md の 7.3) | - |
 | Role-Zabbix | ユニット(Passive) | zabbix-server.service、apache2.service | - |
 | Role-DB | ユニット(Passive) | postgresql@18-main.service | - |
 | Role-NAS | ユニット(Passive) | smbd.service、nmbd.service、nfs-mountd.service、nfs-server.service | - |
