@@ -15,3 +15,9 @@
   loop: "{{ zabbix_maintenance_defs }}"
   loop_control:
     label: "{{ item.name }}"
+
+- name: 無くしたメンテナンス期間の削除(もう無ければ何もしない)
+  community.zabbix.zabbix_maintenance:
+    name: "{{ item }}"
+    state: absent
+  loop: "{{ zabbix_maintenance_removed | default([]) }}"

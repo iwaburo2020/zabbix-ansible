@@ -50,7 +50,7 @@
 - backup001: wap001b の nftables で 192.168.250.1:10050 へ転送(zabbix_nat.yml)
 - 登録順: backup001 以外 → ICMP-backup001 テンプレート → backup001
 - nas001b のディスク(2026-12-20 に確認): /(nvme0n1p2、ext4、235G)、/nfs(sdb1、ext4、458G)、/samba(sdc1、xfs、2.8T)、/nfs2/backup(sda1、ext4、293G)。4つとも標準テンプレートの自動検出の対象で、項目「FS [<マウント位置>]: Space: Used, in %」があり、80% で警告、90% で軽度の障害になる。Global view の「サーバー・NW機器の状態」の表に、/nfs・/samba・/nfs2/backup の列を加えた(利用者の指示)
-- NFS ブートのホスト(ntp002、ntp003、ntp004、web001b、web002b。2026-12-27 から dhcp001b)のホストマクロ(2026-12-20 に追加。監視対象を /boot/firmware にするのは利用者の案。設定値は生成AIの設計)
+- NFS ブートのホスト(ntp002、ntp003、ntp004、web001b、web002b。2026-12-27 から dhcp001b、2026-12-31 から wap001b)のホストマクロ(2026-12-20 に追加。監視対象を /boot/firmware にするのは利用者の案。設定値は生成AIの設計)
   - 経緯: 標準テンプレートのファイルシステムの自動検出は NFS を対象にしないため、この5台には「FS [/]」の項目が無く、Global view の「ディスク使用率(/)」が空欄だった(生成AIは説明していなかった)
   - / を検出させると、5台とも保存先の nas001b の /nfs(458G)の使用率になり、同じ場所を5台で重ねて監視することになる。/nfs の容量は nas001b の「FS [/nfs]」で監視しているため、/ は対象にしない
   - 5台がそれぞれ持っているディスクは microSD の /boot/firmware(/dev/mmcblk0p1、vfat、約 510M。2026-12-20 の使用率は 15%)。{$VFS.FS.FSTYPE.MATCHES} の標準の値の末尾に vfat を足して検出させ、項目「FS [/boot/firmware]: …」を作る

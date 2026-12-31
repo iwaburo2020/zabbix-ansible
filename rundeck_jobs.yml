@@ -1,6 +1,7 @@
 ---
 # Rundeck のジョブ登録(vars/rundeck_jobs.yml の定義を API で登録・更新する)
 # 同じ uuid のジョブがあれば更新し、無ければ作成する。ジョブの実行はしない
+# vars/rundeck_jobs.yml の rundeck_jobs_removed のジョブは、Rundeck に残っていれば削除する
 # 登録後、各ジョブの登録内容と、対象の指定に一致するノードを表示する
 # 全ジョブに、vars/rundeck_jobs.yml の rundeck_job_notification(開始・成功・失敗を Zabbix に送る通知)を付けて登録する
 # 前提: rundeck_project.yml、rundeck_zabbix_sender.yml、rundeck_zabbix_notify_plugin.yml 実行済み
@@ -16,6 +17,29 @@
     rundeck_api_url: http://127.0.0.1:4440/api/60
     rundeck_api_token: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') + '/.rundeck_api_token') }}"
   tasks:
+    - name: 無くしたジョブの削除(204=削除した、404=もう無い)
+      ansible.builtin.uri:
+        url: "{{ rundeck_api_url }}/job/{{ item.uuid }}"
+        method: DELETE
+        use_proxy: false
+        headers:
+          X-Rundeck-Auth-Token: "{{ rundeck_api_token }}"
+          Accept: application/json
+        status_code: [204, 404]
+      loop: "{{ rundeck_jobs_removed | default([]) }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: rd_delete
+      changed_when: rd_delete.status == 204
+      no_log: true
+
+    - name: 無くしたジョブの削除の結果の表示
+      ansible.builtin.debug:
+        msg: "{{ item.item.name }}: status={{ item.status }}"
+      loop: "{{ rd_delete.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
     - name: ジョブ定義の登録・更新
       ansible.builtin.uri:
         url: "{{ rundeck_api_url }}/project/{{ rundeck_project_name }}/jobs/import?dupeOption=update&uuidOption=preserve"
