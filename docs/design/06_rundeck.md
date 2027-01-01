@@ -580,4 +580,5 @@ backup_file.sh(各サーバーで実行)と backup_file_nfs.sh(backup001 で実�
 
 - 変更後の backup_file.sh を nas001b で実行(10:08)。エラー表示なし。NFS のマウントは残らない。/nfs2/backup/backup_nas001_20270101.tar.gz(133,324 バイト)ができた。modules-load.d と apt.conf.d が取得された
 - /nfs/backup にあった nas001 の tar.gz 9個(backup_nas001_20260501〜20270101)を /nfs2/backup に移した。/nfs/backup に残っているディレクトリ backup と backup_nfs_web001_20240615.tar.gz は、nas001 の分ではないため変更していない
-- 確認待ち: backup_file_nfs.sh の変更後の初回実行(2027-01-01 11:00 の「バックアップ_毎月1日_11:00_wap001b」)。nas001b 以外での backup_file.sh の変更後の初回実行(raspberrypi-desktop は 2027-01-31 23:00、ほかは 2027-02-01)
+- 変更後の backup_file_nfs.sh の初回実行(2027-01-01 11:00 の「バックアップ_毎月1日_11:00_wap001b」、実行 9249): succeeded。実行ログは 0 行で、cp・tar・mount・umount のエラー表示は無い
+- 確認待ち: nas001b 以外での backup_file.sh の変更後の初回実行(raspberrypi-desktop は 2027-01-31 23:00、ほかは 2027-02-01)

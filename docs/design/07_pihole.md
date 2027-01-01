@@ -15,6 +15,7 @@
 | 対象 | 設定 | 理由 |
 |---|---|---|
 | unbound | `/etc/unbound/unbound.conf.d/zz-pihole-port.conf`(追加ファイル)で `port: 5335`。既存の設定ファイルは変更していない。待ち受けアドレスは 0.0.0.0 のまま | 53番を Pi-hole に空けるため |
+| unbound | `/etc/unbound/unbound.conf.d/zz-keep-probing.conf`(追加ファイル。2027-01-01 に追加)で `infra-keep-probing: yes`。既存の設定ファイルは変更していない | 転送先4つを「停止中」と記憶したあと、問い合わせを外へ送らずに失敗を返し続けた(2027-01-01。04_monitoring.md の 7.2)。既定の no では再確認が最長 900 秒行われないため、1件ずつの確認を続けさせる |
 | Pi-hole | `dns.port = 53`、`dns.upstreams = ["127.0.0.1#5335"]` | unbound に転送するため |
 | Pi-hole | `dns.rateLimit.count = 0`、`dns.rateLimit.interval = 0`(問い合わせ数の制限を無効) | 既定は問い合わせ元1台につき 60秒に 1,000件までで、超えると拒否する。問い合わせ元が dns001b・dns002b の2台に集まるため(数秒で 780〜2,165 件の集中が過去にある。04_monitoring.md の 7章) |
 | Pi-hole | `ntp.ipv4.active`、`ntp.ipv6.active`、`ntp.sync.active` を false | 既定では NTP サーバーと時刻合わせが有効。OS の時刻合わせ(systemd-timesyncd)と重ねないため |
@@ -67,3 +68,4 @@
 - 更新のあと pihole-FTL が起動しなかった場合は、7章の監視で障害になる(メンテナンス期間が終わる 3:17 以降に「現在の障害」に出て、メールが送られる)
 - 更新のあとに 2章の設定を確かめる・直す場合は `pihole.yml` を実行する(値が違う項目だけ直される)
 - 手動で更新する場合: cache001b で `sudo pihole -up`(表示で結果が分かる)。版の表示は `pihole -v`
+- 初回の更新(2027-01-01 3:05): Core v6.6 → v6.7、Web v6.6.1 → v6.6.2、FTL v6.9 → v6.9.1(3つとも Latest と同じ)。pihole-FTL は 3:05:11 に停止し、3:05:14 に起動した。その間に dns001b で query failed が 8行(3:05:14。メンテナンス期間の中)。FTL.log の 3:00 台にエラーが2行(no such table: main.gravity、domain_in_list("api.github.com") … SQL logic error)出て、以後は出ていない。ジョブは成功
