@@ -152,3 +152,24 @@
 - 定期再起動: wap001b を、23:59(第2土曜・第4土曜・月末日)から、nas001b の再起動(0:29)のあとの 0:59(翌日)に移した。「再起動_第2・第4土曜の翌日_00:59_ntp001,dns001b,wap001b」「再起動_毎月1日_00:59_ntp001,dns001b,wap001b」の対象に加え、23:59 の3つのジョブは Rundeck から削除した(rundeck_jobs_removed)。理由: nas001b の再起動の間、NFS ブートのサーバーは "/" を読み書きできないため。ほかの NFS ブートのサーバー(1:59〜3:59)とそろえた
 - バックアップ: 「バックアップ_毎月1日_01:00_gps001b,wap001b」から wap001b を外し(名前は「バックアップ_毎月1日_01:00_gps001b」)、backup001 上で `backup_file_nfs.sh wap001` を実行する「バックアップ_毎月1日_11:00_wap001b」を加えた。11:00 は、backup001 の root の crontab に残っている行(コメントにした `00 11 1 * * … backup_file_nfs.sh wap001`)の時刻
 - ログ監視: dhcp001b の Kea が NFS ブートでの起動直後に記録した DHCP4_BUFFER_RECEIVE_FAIL(Truncated DHCPv4 packet。2026-12-27 13:58 の2行)を、収集の対象から外した(zabbix_log_exclude)。microSD で起動していた 11/10 以降の7回の起動では記録が無く、DHCP の動作には影響しない
+
+## 9. NFS ブートのホストのバックアップに /boot/firmware の config.txt・cmdline.txt を含める(2027-01-01。生成AIの設計)
+
+### 9.1 経緯
+
+- NFS ブートの7台(ntp002、ntp003、ntp004、web001b、web002b、dhcp001b、wap001b)のバックアップは、backup001 上の `backup_file_nfs.sh <名前>` が nas001b の /nfs/<名前> の下から取得する。/nfs/<名前>/boot/firmware の config.txt*・cmdline.txt* も取得の対象
+- 各ホストの /boot/firmware の中身は microSD(/dev/mmcblk0p1、vfat)にあり、backup001 からは読めない。NFS 側の /boot/firmware にあるのはコピーで、microSD 側を書き換えても更新されない
+- 2026-12-31 に dhcp001b・wap001b で手作業のコピーを行い、前のチャットの生成AIは「microSD 側を書き換えたときはコピーをやり直す」という手作業を残して完了にした。利用者が「対応せずに放置された」「バックアップの処理に不足している分を含められないのか」と指摘した(2027-01-01)
+
+### 9.2 対応
+
+- 7個のバックアップのジョブ(vars/rundeck_jobs.yml)を、対象「<ホスト>,backup001」・step-first・コマンド2つに変えた。1つ目で各ホストが自分の microSD の config.txt*・cmdline.txt* を NFS 側の /boot/firmware にコピーし(`mount --bind / /mnt/nfsroot` → `cp -p` → `umount`。2026-12-31 の手作業と同じ方法)、2つ目で backup001 が backup_file_nfs.sh を実行する。別のジョブは作らず、手作業のコピーは要らない
+- 1つ目が失敗しても2つ目は実行する(sequence の keepgoing: true)。その場合ジョブは失敗になり、Zabbix に「Rundeck job failed」が出る
+- backup_file_nfs.sh、ジョブの名前、実行日時は変えていない
+- Rundeck の資料で確認: strategy に書ける値は node-first と step-first。コマンドのステップの ${node.name} は実行先のノード名になる
+
+### 9.3 結果(2027-01-01 14:39〜14:43 に7個を実行。実行 9928・9933・9938・9943・9948・9953・9958)
+
+- 7個とも succeeded。7台とも、/nfs2/backup/backup_nfs_<名前>_20270101.tar.gz に config.txt・cmdline.txt が入り、microSD 側と NFS 側の sha256 が一致した。/mnt/nfsroot は残っていない
+- 「バックアップ_毎月1日_06:30_dhcp001b」の初回実行も、この実行で済んだ
+- ntp004 だけ実行ログに1行(cp: /nfs/ntp004/var/spool/cron/crontabs/root を stat できません)。ntp004 に root の crontab のファイルが無いため。06_rundeck.md の 13.3 で対応した

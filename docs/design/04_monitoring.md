@@ -217,7 +217,9 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 - 確認済み(2026-12-13):backup001 の 12/12 23:29 の定期再起動のあと、wap001b の clear tt の行は収集されていない
 - 確認待ち:logbackup001 の次の再起動(2026-12-31 23:59)のあと、augenrules の行が収集されないこと
 - 経過を見る:named の query failed(cache001b の unbound の送信元ポートの変更のあと。12/1 10:13〜12/13 08:45 は、cache001b の再起動中の1行だけ)、raspberrypi-desktop の USB 接続の NIC の切断の回数(7.3。12/1 22:28〜12/13 08:45 は 0回)
-- 経過を見る(2027-01-01):named の query failed(cache001b の unbound に infra-keep-probing: yes を追加したあと)。hwclock_sync_rtc0.sh の同期先の変更の効き目(dhcp001b・proxy001b・nas001b の次の起動のあと、「NTP同期失敗」が出ないこと)
+- 確認済み(2027-01-01 14:13〜14:18):named の query failed は、cache001b の unbound に infra-keep-probing: yes を追加したあと(13:36〜14:18)0 件(unbound.log の SERVFAIL も 0 件。設定値は yes)。効き目(外部が応答しない時間のあとの復旧が早まること)は、同じ事象が起きたときにだけ表れる。起きれば query failed はログ監視に出る
+- 確認済み(2027-01-01 14:13):hwclock_sync_rtc0.sh の同期先の変更は、次の起動を待たずに、dhcp001b・proxy001b・nas001b で hwclock_sync.service を1回動かして確かめた。3台とも「NTP同期成功」(処理は約 11 秒かかる)
+- 確認済み(2027-01-01):raspberrypi-desktop の USB 接続の NIC の切断の回数(7.3)は、11/30 3回、12/1 11回、12/18・12/21・12/25 各1回、12/29 8回、12/31 1回、1/1 3回(12/2〜12/17 は 0回)。使用中は内蔵の enp0s25 で、そのリンク断は 0回。設定と監視は変更なし。現物の対応は、利用者が行うときに行う(生成AIからは求めない)
 - 確認済み(2026-12-13):定期再起動の時間帯のメンテナンス期間(3.2)は、12/12 23:29 と 12/13 の定期再起動で効いていた(3.2 の「2026-12-13 の確認」)。時間帯が終わった時点でまだ続いている障害は、抑止の記録が削除されて、通常の表示に戻る(Zabbix 7.0 のソース src/zabbix_server/timer/timer.c で確認)
 - 未対応:NW 機器のインターフェースの監視のダッシュボード(Global view)への表示
 - 未対応(ログ監視とは別に対応する):Waveshare 製の PoE HAT のファン制御が働いていない。config.txt の公式 PoE HAT 用の設定(温度のしきい値)は Waveshare 製の HAT のファンを制御しない(proxy001b・ntp003 で確認。wap001b の config.txt にも dtoverlay=rpi-poe-plus があり、同じ -EINVAL・-22 が出ている)。ファンの現在の動作と、HAT の型番ごとの制御方法は未確認

@@ -181,6 +181,7 @@
 - Pi-hole 本体の更新:`sudo /usr/local/bin/pihole -up > /dev/null`
 - `log_archive.sh`:`set -o pipefail; sudo /usr/local/script/log_archive.sh | sudo tee -a /var/log/log_archive.log > /dev/null`(手動実行のときと同じログファイルに追記する)
 - logbackup001 の再起動:`sudo setsid -f /usr/local/script/stop.sh reboot > /dev/null 2>&1 < /dev/null`(`stop.sh` を SSH の接続から切り離して起動し、コマンドはすぐに終了する。再起動は約10秒後に始まる。`2>&1` と `<` が使えることも 2026-12-01 に確認した)。ジョブの「成功」は `stop.sh` を起動できたという意味で、`stop.sh` の表示は Rundeck に出ない。logbackup001 以外の再起動は `sudo /usr/local/script/stop.sh reboot > /dev/null` のまま
+- NFS ブートのホストのバックアップ(2027-01-01 から):コマンドを2つ並べ、`if [ ${node.name} = backup001 ]; then …; fi` で実行先を分ける(08_nfs_boot.md の 9章)。`${node.name}`、`if [ … = … ]`、`test` が使えることを 2027-01-01 に確認した
 
 ### 7.6 cron の変更
 
@@ -581,4 +582,19 @@ backup_file.sh(各サーバーで実行)と backup_file_nfs.sh(backup001 で実�
 - 変更後の backup_file.sh を nas001b で実行(10:08)。エラー表示なし。NFS のマウントは残らない。/nfs2/backup/backup_nas001_20270101.tar.gz(133,324 バイト)ができた。modules-load.d と apt.conf.d が取得された
 - /nfs/backup にあった nas001 の tar.gz 9個(backup_nas001_20260501〜20270101)を /nfs2/backup に移した。/nfs/backup に残っているディレクトリ backup と backup_nfs_web001_20240615.tar.gz は、nas001 の分ではないため変更していない
 - 変更後の backup_file_nfs.sh の初回実行(2027-01-01 11:00 の「バックアップ_毎月1日_11:00_wap001b」、実行 9249): succeeded。実行ログは 0 行で、cp・tar・mount・umount のエラー表示は無い
-- 確認待ち: nas001b 以外での backup_file.sh の変更後の初回実行(raspberrypi-desktop は 2027-01-31 23:00、ほかは 2027-02-01)
+- nas001b 以外での変更後の backup_file.sh の実行(2027-01-01 14:14〜14:17。次の自動実行を待たずに実行した): Rundeck の6個のジョブ(gps001b、backup001、ntp001・dns001b、raspberrypi-zabbix・dns002b、cache001b、proxy001b。実行 9265・9269・9273・9277・9281・9285)は succeeded で、実行ログは 0 行。raspberrypi-desktop(root の crontab と同じコマンドを手で実行)は cp のエラー表示が4行(13.3)。どれも /nfs2/backup に 20270101 の tar.gz ができた
+
+### 13.3 2回目の変更(2027-01-01 14:52)
+
+無いファイルを、有無を確かめずにコピーしていた5行を、あるときだけコピーする形に変えた(変更の内容は生成AIが作り、利用者が humidai002 から ansible で nas001b に適用)。ファイルがあるサーバーでは今までと同じコピーが動き、tar.gz の中身は変わらない。
+
+| スクリプト | 変更前の行 | 変更後 | エラー表示が出ていたサーバー |
+|---|---|---|---|
+| backup_file.sh | 67・68行目 `cp -p /boot/config.txt* …`・`cp -p /boot/cmdline.txt* …`(/boot/firmware が無いときに動く行) | `if ls <パターン> > /dev/null 2>&1; then cp -p …; fi` | raspberrypi-desktop(/boot/firmware も /boot/config.txt も無い) |
+| backup_file.sh | 75行目 `cp -p /lib/systemd/system/chrony.service* …` | 同じ形 | raspberrypi-desktop |
+| backup_file.sh | 92行目 `cp -p /etc/rc.local* …` | 同じ形 | raspberrypi-desktop |
+| backup_file_nfs.sh | 120行目 `cp -p $NFS_DIR/var/spool/cron/crontabs/root $BK_DIR2/crontablist` | `if [ -e $NFS_DIR/var/spool/cron/crontabs/root ]; then …; fi` | ntp004(root の crontab のファイルが無い) |
+
+- 変更前のコピー: backup_file.sh.bk20270101_2(6,350 バイト)、backup_file_nfs.sh.bk20270101_2(5,573 バイト)。13.1 の変更後の状態
+- 変更後: backup_file.sh は sha256 fade0be2c66507b7522dd9c8ce91002338c6c2c4cf7d0df780e89012aee407eb(6,569 バイト)、backup_file_nfs.sh は sha256 3a67d7bc47facaac40918dbcddb9c32b908f39f30eb11dab64ce8223c5652dd3(5,631 バイト)
+- 結果: raspberrypi-desktop の再実行はエラー表示なし。「バックアップ_毎月1日_04:30_ntp004」の再実行(実行 9963)は succeeded で、実行ログは 0 行
