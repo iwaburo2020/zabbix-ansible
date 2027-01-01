@@ -24,6 +24,20 @@
         mode: "0644"
       notify: unbound 再起動
 
+    - name: unbound が「停止中」と記憶した転送先への確認を続ける追加ファイル(docs/design/07_pihole.md の 2章)
+      ansible.builtin.copy:
+        dest: /etc/unbound/unbound.conf.d/zz-keep-probing.conf
+        content: "server:\n    infra-keep-probing: yes\n"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: unbound 再起動
+
+    - name: unbound の設定の検査(エラーがあれば、再起動の前に止まる)
+      ansible.builtin.command: unbound-checkconf
+      changed_when: false
+      check_mode: false
+
     - name: Pi-hole が導入済みかの確認
       ansible.builtin.stat:
         path: /usr/bin/pihole-FTL

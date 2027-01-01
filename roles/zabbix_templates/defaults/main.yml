@@ -135,6 +135,10 @@ zabbix_log_exclude:
   # このときの wireplumber は Rundeck のログインで起動して10秒後に停止しており、音声には使われていない。
   # OS 標準のサービスの設定は変更しない。ログ監視から外すのは根本の修正ではない
   - 'wireplumber\[\d+\]: wp-event-dispatcher: <WpAsyncEventHook:0x[0-9a-f]+> failed: failed to activate item: Object activation aborted: proxy destroyed'
+  # lightdm の起動時の行(2027-01-01 0:59:44 の ntp001。定期再起動のあと)。lightdm は起動時に、不要な利用者のディレクトリの削除(非同期)と、
+  # 利用者のディレクトリの作成・所有者と権限の設定を行う(src/shared-data-manager.c)。2つが重なると、設定の途中でディレクトリが消えてこの行が出る。
+  # lightdm は active のままで、サービスへの影響は無い。OS 標準のサービスの設定は変更しない
+  - 'lightdm\[\d+\]: Could not chown user data directory /var/lib/lightdm-data/lightdm: Error setting permissions: No such file or directory'
 
 # Windows イベントログから外す行(グローバル正規表現。メッセージの本文に対する条件)
 zabbix_eventlog_global_regexp: Eventlog-Windows
