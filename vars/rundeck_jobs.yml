@@ -4,6 +4,12 @@
 # - scheduleEnabled: true のジョブは Rundeck が自動で実行する(対象ホストの cron の同じ行は止めておくこと)
 # - nodefilters.filter の対象が複数のときは、カンマ区切り(空白なし)で書き、
 #   nodefilters.dispatch.threadcount を台数にする(cron は各ホストが同時に実行するため)
+# - NFS ブートのホストのバックアップ(backup_file_nfs.sh を使う7個)は、対象を「<ホスト>,backup001」の2台、
+#   sequence を keepgoing: true・strategy: step-first にして、コマンドを2つ並べる(2027-01-01。生成AIの設計)
+#     1つ目: <ホスト>で、microSD の /boot/firmware の config.txt*・cmdline.txt* を NFS 側の /boot/firmware にコピーする
+#            (backup001 では何もしない)。失敗するとジョブは失敗になるが、2つ目は実行する
+#     2つ目: backup001 で backup_file_nfs.sh <名前> を実行する(<ホスト>では何もしない)
+#   ${node.name} は、Rundeck が実行先のノード名に置き換える。threadcount は "1" のまま(同時に実行する処理が無いため)
 # 全ジョブに共通の通知。登録のとき、rundeck_jobs.yml が rundeck_jobs の全ジョブに付ける(ジョブごとには書かない)
 #   ジョブの開始(onstart)・成功(onsuccess)・失敗(onfailure)のとき、通知プラグイン ZabbixSenderNotification
 #   (rundeck_zabbix_notify_plugin.yml で配置)が、zabbix_sender で Zabbix のホスト raspberrypi-desktop の項目
@@ -344,107 +350,112 @@ rundeck_jobs:
   - name: "バックアップ_毎月1日_03:30_ntp002"
     group: バックアップ
     uuid: 5b0d6c1e-3a47-4f0e-9c52-1d8e7a2b6f31
-    description: "ntp002 のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 03:30"
+    description: "ntp002 のバックアップ(ntp002 が自分の /boot/firmware の config.txt・cmdline.txt を NFS 側にコピーしたあと、backup001 で backup_file_nfs.sh を実行)。毎月1日 03:30"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
     schedule:
       crontab: "0 30 3 1 * ? *"
     nodefilters:
-      filter: "name: backup001"
+      filter: "name: ntp002,backup001"
       dispatch:
         threadcount: "1"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
-      keepgoing: false
-      strategy: node-first
+      keepgoing: true
+      strategy: step-first
       commands:
-        - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh ntp002 | sudo tee -a /var/log/backup_file_ntp002.log > /dev/null"
+        - exec: "if [ ${node.name} = backup001 ]; then r=0; else sudo mkdir -p /mnt/nfsroot; if sudo mount --bind / /mnt/nfsroot; then if sudo cp -p /boot/firmware/config.txt* /boot/firmware/cmdline.txt* /mnt/nfsroot/boot/firmware/; then r=0; else r=1; fi; sudo umount /mnt/nfsroot; else r=1; fi; sudo rmdir /mnt/nfsroot; if [ -d /mnt/nfsroot ]; then r=1; fi; fi; test $r = 0"
+        - exec: "if [ ${node.name} = backup001 ]; then set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh ntp002 | sudo tee -a /var/log/backup_file_ntp002.log > /dev/null; fi"
 
   - name: "バックアップ_毎月1日_04:00_ntp003"
     group: バックアップ
     uuid: 8e2f4a90-6c1b-4d73-a5e8-3f9b0c7d1e42
-    description: "ntp003 のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 04:00"
+    description: "ntp003 のバックアップ(ntp003 が自分の /boot/firmware の config.txt・cmdline.txt を NFS 側にコピーしたあと、backup001 で backup_file_nfs.sh を実行)。毎月1日 04:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
     schedule:
       crontab: "0 0 4 1 * ? *"
     nodefilters:
-      filter: "name: backup001"
+      filter: "name: ntp003,backup001"
       dispatch:
         threadcount: "1"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
-      keepgoing: false
-      strategy: node-first
+      keepgoing: true
+      strategy: step-first
       commands:
-        - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh ntp003 | sudo tee -a /var/log/backup_file_ntp003.log > /dev/null"
+        - exec: "if [ ${node.name} = backup001 ]; then r=0; else sudo mkdir -p /mnt/nfsroot; if sudo mount --bind / /mnt/nfsroot; then if sudo cp -p /boot/firmware/config.txt* /boot/firmware/cmdline.txt* /mnt/nfsroot/boot/firmware/; then r=0; else r=1; fi; sudo umount /mnt/nfsroot; else r=1; fi; sudo rmdir /mnt/nfsroot; if [ -d /mnt/nfsroot ]; then r=1; fi; fi; test $r = 0"
+        - exec: "if [ ${node.name} = backup001 ]; then set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh ntp003 | sudo tee -a /var/log/backup_file_ntp003.log > /dev/null; fi"
 
   - name: "バックアップ_毎月1日_05:00_web001b"
     group: バックアップ
     uuid: c47a19d3-0b5e-4826-b1f9-6a3d2e8c5f53
-    description: "web001b のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 05:00"
+    description: "web001b のバックアップ(web001b が自分の /boot/firmware の config.txt・cmdline.txt を NFS 側にコピーしたあと、backup001 で backup_file_nfs.sh を実行)。毎月1日 05:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
     schedule:
       crontab: "0 0 5 1 * ? *"
     nodefilters:
-      filter: "name: backup001"
+      filter: "name: web001b,backup001"
       dispatch:
         threadcount: "1"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
-      keepgoing: false
-      strategy: node-first
+      keepgoing: true
+      strategy: step-first
       commands:
-        - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh web001 | sudo tee -a /var/log/backup_file_web001.log > /dev/null"
+        - exec: "if [ ${node.name} = backup001 ]; then r=0; else sudo mkdir -p /mnt/nfsroot; if sudo mount --bind / /mnt/nfsroot; then if sudo cp -p /boot/firmware/config.txt* /boot/firmware/cmdline.txt* /mnt/nfsroot/boot/firmware/; then r=0; else r=1; fi; sudo umount /mnt/nfsroot; else r=1; fi; sudo rmdir /mnt/nfsroot; if [ -d /mnt/nfsroot ]; then r=1; fi; fi; test $r = 0"
+        - exec: "if [ ${node.name} = backup001 ]; then set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh web001 | sudo tee -a /var/log/backup_file_web001.log > /dev/null; fi"
 
   - name: "バックアップ_毎月1日_05:30_web002b"
     group: バックアップ
     uuid: f1936b7c-2d84-4e5a-8c06-9b4e7f0a3d64
-    description: "web002b のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 05:30"
+    description: "web002b のバックアップ(web002b が自分の /boot/firmware の config.txt・cmdline.txt を NFS 側にコピーしたあと、backup001 で backup_file_nfs.sh を実行)。毎月1日 05:30"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
     schedule:
       crontab: "0 30 5 1 * ? *"
     nodefilters:
-      filter: "name: backup001"
+      filter: "name: web002b,backup001"
       dispatch:
         threadcount: "1"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
-      keepgoing: false
-      strategy: node-first
+      keepgoing: true
+      strategy: step-first
       commands:
-        - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh web002 | sudo tee -a /var/log/backup_file_web002.log > /dev/null"
+        - exec: "if [ ${node.name} = backup001 ]; then r=0; else sudo mkdir -p /mnt/nfsroot; if sudo mount --bind / /mnt/nfsroot; then if sudo cp -p /boot/firmware/config.txt* /boot/firmware/cmdline.txt* /mnt/nfsroot/boot/firmware/; then r=0; else r=1; fi; sudo umount /mnt/nfsroot; else r=1; fi; sudo rmdir /mnt/nfsroot; if [ -d /mnt/nfsroot ]; then r=1; fi; fi; test $r = 0"
+        - exec: "if [ ${node.name} = backup001 ]; then set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh web002 | sudo tee -a /var/log/backup_file_web002.log > /dev/null; fi"
 
   - name: "バックアップ_毎月1日_04:30_ntp004"
     group: バックアップ
     uuid: 2a6e8d15-7f3c-4b91-a0d4-5c1e9f7b3a85
-    description: "ntp004 のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 04:30"
+    description: "ntp004 のバックアップ(ntp004 が自分の /boot/firmware の config.txt・cmdline.txt を NFS 側にコピーしたあと、backup001 で backup_file_nfs.sh を実行)。毎月1日 04:30"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
     schedule:
       crontab: "0 30 4 1 * ? *"
     nodefilters:
-      filter: "name: backup001"
+      filter: "name: ntp004,backup001"
       dispatch:
         threadcount: "1"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
-      keepgoing: false
-      strategy: node-first
+      keepgoing: true
+      strategy: step-first
       commands:
-        - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh ntp004 | sudo tee -a /var/log/backup_file_ntp004.log > /dev/null"
+        - exec: "if [ ${node.name} = backup001 ]; then r=0; else sudo mkdir -p /mnt/nfsroot; if sudo mount --bind / /mnt/nfsroot; then if sudo cp -p /boot/firmware/config.txt* /boot/firmware/cmdline.txt* /mnt/nfsroot/boot/firmware/; then r=0; else r=1; fi; sudo umount /mnt/nfsroot; else r=1; fi; sudo rmdir /mnt/nfsroot; if [ -d /mnt/nfsroot ]; then r=1; fi; fi; test $r = 0"
+        - exec: "if [ ${node.name} = backup001 ]; then set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh ntp004 | sudo tee -a /var/log/backup_file_ntp004.log > /dev/null; fi"
 
   - name: "バックアップ_毎月1日_02:00_ntp001,dns001b"
     group: バックアップ
@@ -895,44 +906,46 @@ rundeck_jobs:
   - name: "バックアップ_毎月1日_06:30_dhcp001b"
     group: バックアップ
     uuid: ca952ec5-916a-4ef4-928f-f03eaad05f00
-    description: "dhcp001b のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 06:30"
+    description: "dhcp001b のバックアップ(dhcp001b が自分の /boot/firmware の config.txt・cmdline.txt を NFS 側にコピーしたあと、backup001 で backup_file_nfs.sh を実行)。毎月1日 06:30"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
     schedule:
       crontab: "0 30 6 1 * ? *"
     nodefilters:
-      filter: "name: backup001"
+      filter: "name: dhcp001b,backup001"
       dispatch:
         threadcount: "1"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
-      keepgoing: false
-      strategy: node-first
+      keepgoing: true
+      strategy: step-first
       commands:
-        - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh dhcp001 | sudo tee -a /var/log/backup_file_dhcp001.log > /dev/null"
+        - exec: "if [ ${node.name} = backup001 ]; then r=0; else sudo mkdir -p /mnt/nfsroot; if sudo mount --bind / /mnt/nfsroot; then if sudo cp -p /boot/firmware/config.txt* /boot/firmware/cmdline.txt* /mnt/nfsroot/boot/firmware/; then r=0; else r=1; fi; sudo umount /mnt/nfsroot; else r=1; fi; sudo rmdir /mnt/nfsroot; if [ -d /mnt/nfsroot ]; then r=1; fi; fi; test $r = 0"
+        - exec: "if [ ${node.name} = backup001 ]; then set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh dhcp001 | sudo tee -a /var/log/backup_file_dhcp001.log > /dev/null; fi"
 
   - name: "バックアップ_毎月1日_11:00_wap001b"
     group: バックアップ
     uuid: 9cba806f-1596-409f-ba86-ddcb4f60b456
-    description: "wap001b のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 11:00"
+    description: "wap001b のバックアップ(wap001b が自分の /boot/firmware の config.txt・cmdline.txt を NFS 側にコピーしたあと、backup001 で backup_file_nfs.sh を実行)。毎月1日 11:00"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
     schedule:
       crontab: "0 0 11 1 * ? *"
     nodefilters:
-      filter: "name: backup001"
+      filter: "name: wap001b,backup001"
       dispatch:
         threadcount: "1"
         keepgoing: true
     nodesSelectedByDefault: true
     sequence:
-      keepgoing: false
-      strategy: node-first
+      keepgoing: true
+      strategy: step-first
       commands:
-        - exec: "set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh wap001 | sudo tee -a /var/log/backup_file_wap001.log > /dev/null"
+        - exec: "if [ ${node.name} = backup001 ]; then r=0; else sudo mkdir -p /mnt/nfsroot; if sudo mount --bind / /mnt/nfsroot; then if sudo cp -p /boot/firmware/config.txt* /boot/firmware/cmdline.txt* /mnt/nfsroot/boot/firmware/; then r=0; else r=1; fi; sudo umount /mnt/nfsroot; else r=1; fi; sudo rmdir /mnt/nfsroot; if [ -d /mnt/nfsroot ]; then r=1; fi; fi; test $r = 0"
+        - exec: "if [ ${node.name} = backup001 ]; then set -o pipefail; sudo /usr/local/script/backup_file_nfs.sh wap001 | sudo tee -a /var/log/backup_file_wap001.log > /dev/null; fi"
 
   - name: "定期更新_第2土曜_17:00_nas001b"
     group: パッケージ更新
