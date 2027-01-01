@@ -8,7 +8,7 @@
 | リソース(CPU、メモリ、ディスク等) | Linux by Zabbix agent / Windows by Zabbix agent、NVR510・NVR500 は Net-Yamaha-RT |
 | プロセス・サービス | Role-*、Time-*、Base-rc-local、Base-nfs-script・Base-nfs-mount(/nfs/script のマウント)。proxyvm001b は Windows by Zabbix agent のサービス自動検出 |
 | ログ・メッセージ | Base-Linux、Base-Windows(本書 2章) |
-| メンテナンス期間 | gps001b-reboot、定期再起動の時間帯 10件、定期パッケージ更新のあとの検知 1件(本書 3章) |
+| メンテナンス期間 | gps001b-reboot、定期再起動の時間帯 10件、定期パッケージ更新のあとの検知 1件、proxyvm001b のメモリ・CPU の検知 1件(本書 3章) |
 | Rundeck のジョブ | 開始・成功・失敗を Role-Rundeck(raspberrypi-desktop)で受け取る。実行中のジョブは情報、失敗したジョブは軽度の障害として表示する(06_rundeck.md 11章) |
 | ネットワーク機器(SNMP) | NVR510、NVR500、WLX212。CPU・メモリ使用率は Net-Yamaha-RT(NVR510・NVR500)、インターフェースは Net-Yamaha-IF(3台。本書 7.2 の 2026-11-28・11-29 の行) |
 | 通知 | 軽度の障害以上をメールで送る(本書 4章)。警告以下はダッシュボードで確認する(本書 5章) |
@@ -111,6 +111,25 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 - 予定の日以外にパッケージ数や OS の説明が変わった場合(手作業の更新、raspberrypi-desktop の OS の自動更新など)は、今までどおり画面に出る
 - 2種類とも深刻度は「軽度の障害」より低く、メールはもともと送られない
 - 標準テンプレートは変更していない。定義は roles/zabbix_maintenance/defaults/main.yml(tags を指定)
+
+### 3.4 proxyvm001b のメモリ・CPU の検知(2027-01-02 に登録。生成AIの設計)
+
+目的: 作業端末の故障で、proxyvm001b を作業端末(Teraterm など)として使っているため、メモリ使用率が高くなることが多い。新しい作業端末が使えるようになるまでの間、proxyvm001b のリソース監視の検知を画面に出さない(利用者の 2027-01-02 の依頼。期間の目安は 1月末まで)。
+
+| 項目 | 設定 |
+|---|---|
+| メンテナンス名 | resource-proxyvm001b-202701 |
+| 対象 | proxyvm001b |
+| データ収集 | あり |
+| 抑止する障害 | タグ component: memory または component: cpu(値が一致)の付いた障害だけ |
+| 期間 | 2027-01-02 0:00 〜 2027-02-01 0:00(1回だけ。30日) |
+
+- 該当する障害(標準テンプレート Windows by Zabbix agent 8.0): High memory utilization(軽度の障害)、The Memory Pages/sec is too high、Number of free system page table entries is too low、High CPU utilization、CPU privileged time is too high、CPU interrupt time is too high(以上は警告)
+- 期間中は、該当の障害は画面に出ず、メールも送られない(4章の「メンテナンス期間中は送信を待つ」)。期間が終わった時点で続いている障害は、そのとき画面に出て、軽度の障害以上はメールが送られる
+- データの収集と、Global view のメモリ使用率・CPU 使用率の列の表示は続く。死活、サービスの停止、イベントログ、ディスクの障害は、今までどおり画面に出る
+- 2026-12-26 0:00〜2027-01-02 0:30 に proxyvm001b で出た障害(実機の API)のうち該当するのは「The Memory Pages/sec is too high (over 1000 for 5m)」の3回(2026-12-31 23:50〜2027-01-01 0:49 の間、合計 27分。タグ component: memory)。CPU の障害は出ていない(リソース監視の抑止の依頼のため、対象に含めた)
+- 2027-02-01 0:00 に自動で終わる。戻す作業は無い。期間を延ばすときは、roles/zabbix_maintenance/defaults/main.yml の active_till と duration を変える
+- 標準テンプレートと障害の条件(90% など)は変更していない
 
 ## 4. 通知
 

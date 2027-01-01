@@ -338,6 +338,29 @@ zabbix_maintenance_defs:
         months: [February]
         start_time: "11:55"
         duration: 2700
+  # proxyvm001b のメモリ・CPU の検知(2027-01-02 に登録。生成AIの設計で、利用者の承認事項ではない。docs/design/04_monitoring.md の 3.4)
+  #   proxyvm001b を作業端末として使っている間(目安は 2027年1月末まで。利用者の 2027-01-02 の依頼)、
+  #   標準テンプレート Windows by Zabbix agent のメモリ・CPU の障害(タグ component: memory、component: cpu)を画面に出さず、メールも送らない。
+  #   2027-02-01 0:00 に自動で終わる(期間が終わったあとも、この定義は残してよい)。
+  - name: resource-proxyvm001b-202701
+    desc: "proxyvm001b のメモリ・CPU の検知(作業端末として使用中。2027-01-02 0:00 から 2027-02-01 0:00 まで。タグ component: memory・cpu の障害だけ)"
+    host_names: [proxyvm001b]
+    collect_data: true
+    active_since: "2027-01-02 00:00"
+    active_till: "2027-02-01 00:00"
+    tags:
+      - tag: component
+        operator: 0
+        value: memory
+      - tag: component
+        operator: 0
+        value: cpu
+    time_periods:
+      # 1回だけ(2027-01-02 0:00 から 30日)
+      - frequency: once
+        start_date: "2027-01-02"
+        start_time: "00:00"
+        duration: 43200
 
 # 無くしたメンテナンス期間(Zabbix に残っていれば削除する)
 #   reboot-sat-eom-2357: wap001b の 23:59 の定期再起動の時間帯。2026-12-31 に wap001b を NFS ブートに移し、
