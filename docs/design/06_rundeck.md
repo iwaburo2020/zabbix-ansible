@@ -490,6 +490,8 @@ nas001b が再起動で止まっている約2分の間、`/` を nas001 に置�
 
 2026-12-31 の追記: wap001b を NFS ブートに移したため、`定期再起動/再起動_第2土曜_23:59_wap001b`・`再起動_第4土曜_23:59_wap001b`・`再起動_月末日_23:59_wap001b` を削除し、`再起動_第2・第4土曜の翌日_00:59_ntp001,dns001b`・`再起動_毎月1日_00:59_ntp001,dns001b` の対象に wap001b を加えた(名前の末尾は `ntp001,dns001b,wap001b`)。`バックアップ/バックアップ_毎月1日_01:00_gps001b,wap001b` は `バックアップ_毎月1日_01:00_gps001b` に変え、`バックアップ_毎月1日_11:00_wap001b`(backup001 上で `backup_file_nfs.sh wap001`)を加えた。下の表は、この変更の前の内容(docs/design/08_nfs_boot.md の 8章)
 
+2027-01-01 の追記: `バックアップ/バックアップ_毎月1日_06:00_dhcp001b` を `バックアップ/バックアップ_毎月1日_06:30_dhcp001b` に変えた(実行は毎月1日 6:30。uuid、対象のノード、コマンドは同じ)。理由は 13章と、docs/design/04_monitoring.md の 7.3 の 2027-01-01 の行
+
 | 変更前(グループ/名前) | 変更後(グループ/名前) |
 |---|---|
 | package/update-2sat-1500 | パッケージ更新/定期更新_第2土曜_15:00_ntp001,ntp002,ntp003,dhcp001b |
@@ -553,3 +555,29 @@ nas001b が再起動で止まっている約2分の間、`/` を nas001 に置�
 | dns/roothints-sun-2359 | DNS/ルートヒント更新_毎週日曜_23:59_dns002b |
 | gps/system-restart-hourly-59 | GPS/GPS定期処理_毎時59分_gps001b |
 | pihole/pihole-update-1st-0305 | Pi-hole/Pi-hole本体更新_毎月1日_03:05_cache001b |
+
+## 13. バックアップのスクリプトの変更(2027-01-01)
+
+backup_file.sh(各サーバーで実行)と backup_file_nfs.sh(backup001 で実行)は、nas001b の /usr/local/script(実体は /nfs/script)にあり、リポジトリには無い。2027-01-01 の NFS の停止(docs/design/04_monitoring.md の 7.3)の対応で、2本を変更した。変更の内容は生成AIが作り、利用者が nas001b で sed で書き換えた。
+
+### 13.1 変更の内容
+
+| スクリプト | 変更前の行 | 変更後 | 理由 |
+|---|---|---|---|
+| backup_file.sh | 25行目 `mount -t nfs … 192.168.200.7:$BK_DIR $BK_DIR`、235行目 `umount $BK_DIR`(どちらもホスト名の条件なし) | `"$HOSTNAME" != "nas001"` のときだけ実行する | nas001b が自分自身の /backup を NFS でマウントしないようにする。/backup は nas001b 本体のディレクトリで、書き込み先は変わらない |
+| backup_file.sh | 49行目 `BK_DIR4="/nfs/backup"` のあとに行なし | `if [ "$HOSTNAME" = "nas001" ]; then BK_DIR4=$BK_DIR3; fi` を追加 | nas001 は /nfs2/backup を /nfs/backup にマウントしないため、tar.gz が /nfs/backup(sdb1 上のディレクトリ)に作られていた。ほかのサーバーと同じ /nfs2/backup に作る |
+| 2本とも | `cp -p …/etc/network/interfaces* $BK_DIR2` | interfaces か interfaces.d があるときだけ `cp -rp` | 無いサーバーで「stat できません」が出ていた |
+| 2本とも | `cp -p …/etc/modules* $BK_DIR2` | `cp -rp …/etc/modules* $BK_DIR2` | /etc/modules-load.d が「-r が指定されていません」で取得されていなかった |
+| 2本とも | /etc/apt/apt.conf があるときだけ `cp -p …/etc/apt/apt.conf* $BK_DIR2` | /etc/apt があれば `cp -rp …/etc/apt/apt.conf* $BK_DIR2` | /etc/apt/apt.conf.d が取得されていなかった。apt.conf が無いサーバー(raspberrypi-desktop は /etc/apt/apt.conf.d/99proxy.conf)では何も取得されていなかった |
+| 2本とも | `tar cvzf <出力先> $BK_DIR2` | `tar cvzf <出力先> -C / ${BK_DIR2#/}` | tar の通知(メンバ名から先頭の / を取り除きます)を出さない。tar.gz の中の名前は変更前と同じ(backup/<名前>/bk_<日付>/…) |
+
+- 変更前のコピー: backup_file.sh.bk20270101(sha256 10d98554392d56ccc542c55b08c25a4f6f1fab8d7ba2ae558a973565db26b433)、backup_file_nfs.sh.bk20270101(sha256 15751acf1465c96c08fafd94127d563a356bc95aaab6660fcd0ecdb19d260e7d)。どちらも 2026-11-10 の改修版
+- 変更後: backup_file.sh は sha256 c09dca857bb3a42d1ad8f5800812419ee7e722d858a298f98f8f4caf13f47b97(6,350 バイト)、backup_file_nfs.sh は sha256 431478a9b4310d4ee8fdefff9bab5fd8f32dbad33e36d52b10fea2b4a2eb7d2d(5,573 バイト)
+- 2本とも常に `exit 0` で終わる(変更していない)。スクリプトの中の失敗は Rundeck の実行ログに出るだけで、ジョブは成功になり、Zabbix には出ない
+- ログの表示の違い: tar の一覧のパスの先頭の `/` が無くなる。nas001 の最後の df の一覧に `192.168.200.7:/backup` の行が出ない
+
+### 13.2 結果(2027-01-01、nas001b)
+
+- 変更後の backup_file.sh を nas001b で実行(10:08)。エラー表示なし。NFS のマウントは残らない。/nfs2/backup/backup_nas001_20270101.tar.gz(133,324 バイト)ができた。modules-load.d と apt.conf.d が取得された
+- /nfs/backup にあった nas001 の tar.gz 9個(backup_nas001_20260501〜20270101)を /nfs2/backup に移した。/nfs/backup に残っているディレクトリ backup と backup_nfs_web001_20240615.tar.gz は、nas001 の分ではないため変更していない
+- 確認待ち: backup_file_nfs.sh の変更後の初回実行(2027-01-01 11:00 の「バックアップ_毎月1日_11:00_wap001b」)。nas001b 以外での backup_file.sh の変更後の初回実行(raspberrypi-desktop は 2027-01-31 23:00、ほかは 2027-02-01)

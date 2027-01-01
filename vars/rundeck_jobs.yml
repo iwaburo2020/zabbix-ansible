@@ -892,15 +892,15 @@ rundeck_jobs:
       commands:
         - exec: "set -o pipefail; sudo /usr/local/script/backup_file.sh | sudo tee -a /var/log/backup_file.log > /dev/null"
 
-  - name: "バックアップ_毎月1日_06:00_dhcp001b"
+  - name: "バックアップ_毎月1日_06:30_dhcp001b"
     group: バックアップ
     uuid: ca952ec5-916a-4ef4-928f-f03eaad05f00
-    description: "dhcp001b のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 06:00"
+    description: "dhcp001b のバックアップ(backup001 で backup_file_nfs.sh を実行)。毎月1日 06:30"
     loglevel: INFO
     executionEnabled: true
     scheduleEnabled: true
     schedule:
-      crontab: "0 0 6 1 * ? *"
+      crontab: "0 30 6 1 * ? *"
     nodefilters:
       filter: "name: backup001"
       dispatch:
