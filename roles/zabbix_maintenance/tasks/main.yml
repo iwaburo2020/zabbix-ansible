@@ -11,6 +11,7 @@
     active_since: "{{ item.active_since }}"
     active_till: "{{ item.active_till }}"
     time_periods: "{{ item.time_periods }}"
+    tags: "{{ item.tags | default(omit) }}"
     state: present
   loop: "{{ zabbix_maintenance_defs }}"
   loop_control:
