@@ -8,7 +8,7 @@
 | リソース(CPU、メモリ、ディスク等) | Linux by Zabbix agent / Windows by Zabbix agent、NVR510・NVR500 は Net-Yamaha-RT |
 | プロセス・サービス | Role-*、Time-*、Base-rc-local、Base-nfs-script・Base-nfs-mount(/nfs/script のマウント)。proxyvm001b は Windows by Zabbix agent のサービス自動検出 |
 | ログ・メッセージ | Base-Linux、Base-Windows(本書 2章) |
-| メンテナンス期間 | gps001b-reboot、定期再起動の時間帯 10件(本書 3章) |
+| メンテナンス期間 | gps001b-reboot、定期再起動の時間帯 10件、定期パッケージ更新のあとの検知 1件(本書 3章) |
 | Rundeck のジョブ | 開始・成功・失敗を Role-Rundeck(raspberrypi-desktop)で受け取る。実行中のジョブは情報、失敗したジョブは軽度の障害として表示する(06_rundeck.md 11章) |
 | ネットワーク機器(SNMP) | NVR510、NVR500、WLX212。CPU・メモリ使用率は Net-Yamaha-RT(NVR510・NVR500)、インターフェースは Net-Yamaha-IF(3台。本書 7.2 の 2026-11-28・11-29 の行) |
 | 通知 | 軽度の障害以上をメールで送る(本書 4章)。警告以下はダッシュボードで確認する(本書 5章) |
@@ -86,11 +86,31 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 - 対象ホストと時刻は、vars/rundeck_jobs.yml の再起動のジョブと、raspberrypi-desktop の /etc/crontab(月末日 21:59)に合わせている。再起動の時刻・対象を変えたときは、roles/zabbix_maintenance/defaults/main.yml も合わせて変更する
 - 日曜の再起動は 9〜15日・23〜29日の日曜だけだが、Zabbix の毎月の指定は「日にち」か「第何週の何曜日」のどちらかで、その指定ができないため、毎週日曜で登録している(再起動の無い日曜にも同じ時間帯が抑止される)
 - 時間帯の長さは、再起動の2分前から、起動後 10 分の「has been restarted」の自動解決まで(20分。nas001b の回は、NFS ブートのホスト(2026-12-27 から dhcp001b を加えた6台)の再起動を含めて 25分)
-- パッケージ更新のあとの「Number of installed packages has been changed」(約12時間で自動解決)と「Operating system description has changed」(最長1日で自動解決。2026-12-13 訂正:標準テンプレートは、この項目の値が変わらない間、1日に1回だけ保存するため)は抑止していない
+- (2027-01-02 から 3.3 で抑止)パッケージ更新のあとの「Number of installed packages has been changed」(約12時間で自動解決)と「Operating system description has changed」(最長1日で自動解決。2026-12-13 訂正:標準テンプレートは、この項目の値が変わらない間、1日に1回だけ保存するため)は抑止していない
 - 有効期間は 2026-12-01 00:00 〜 2037-12-31 00:00
 - 2026-12-13 の追加(生成AIの設計): reboot-sun-1st-0257 の対象に dns001b・dns002b を加えた。dns001b・dns002b の named は問い合わせをすべて cache001b の unbound に転送する(forward only)ため、cache001b の再起動で unbound が止まっている約20秒(12/1・12/13 とも 2:59:20〜2:59:40)に端末から問い合わせが来ると、named が query failed (timed out) を記録する(12/13 2:59:43 に dns001b で1行。Zabbix の収集は 3:00:21)。根本解決ではない(cache001b が1台であることによる動きで、名前解決の構成は変更していない)。この時間帯は dns001b・dns002b のすべての障害が画面に出ない
 - 2026-12-13 の訂正: この節の見出しなどに「2026-12-02 に利用者が承認」と書いていたが、利用者は承認していない(利用者の指摘)。メンテナンス期間の対象・時間帯・登録方法は、すべて生成AIの設計である
 - 2026-12-13 の確認(効いていたか): 12/12 23:35 と 12/13 1:05 に予定していた自動の読み取り(humidai002 の cron)は実行されなかった(1:05 の時点で crontab に行が無かった。理由は不明)。代わりに、Zabbix のメールの送信記録(API の event.get の selectAlerts)で照合した。12/12 12:23〜12/13 08:45 の「軽度の障害」以上 25件のうち、時間帯の中の 20件(gps001b-reboot、reboot-sat-eom-2327・2357、reboot-sun-1st-0027・0057・0257・0357・0557)はメールが 0通、時間帯の外の 5件は各 1通(送信済み)で、第2土曜の指定と毎週日曜の指定は効いていた。reboot-sun-1st-0157 は、時間帯の中に「軽度の障害」が出なかったため照合できていない。第4土曜・月末日・毎月1日の指定は未確認(個別の照合は予定していない)。定期再起動の検知は、すべて時間帯の中で解決した(最も遅い解決は web002b の 4:10:30 と proxy001b の 6:10:17)
+
+### 3.3 定期パッケージ更新のあとの検知(2027-01-02 に登録。生成AIの設計)
+
+目的: 定期パッケージ更新のあとに出て、時間がたつと自動で消える2種類の検知(標準テンプレート Linux by Zabbix agent の「Number of installed packages has been changed」(警告)と「Operating system description has changed」(情報))は、予定どおりの動きで、対応が要らない。予定の時間帯は画面に出さない(利用者の 2027-01-02 の依頼)。
+
+| 項目 | 設定 |
+|---|---|
+| メンテナンス名 | pkgupdate-sat-eom-1155 |
+| 対象 | パッケージ更新のジョブ(vars/rundeck_jobs.yml)の16台(gps001b、wap001b、backup001、dns001b、dns002b、Zabbix server、cache001b、ntp001〜ntp004、dhcp001b、web001b、web002b、nas001b、proxy001b)と raspberrypi-desktop(/etc/crontab、月末日 20:00) |
+| データ収集 | あり |
+| 抑止する障害 | タグ component: os(値が一致)の付いた障害だけ |
+| 時間帯 | 第2土曜・第4土曜・月末日の 11:55 から 45時間(翌々日の 8:55 まで) |
+| 有効期間 | 2027-01-01 00:00 〜 2037-12-31 00:00 |
+
+- タグ component: os は、標準テンプレート(8.0)の項目「Number of installed packages」「Operating system」「Operating system architecture」に付いている。このうち障害の条件があるのは前の2つだけ。独自テンプレートには、このタグは無い。2026-12-26 0:00〜2027-01-02 0:18 の障害(実機の API)でも、このタグが付いていたのはこの2種類だけだった
+- 時間帯の中でも、同じホストのほかの障害(再起動、サービスの停止、ジョブの失敗など)は今までどおり画面に出る
+- 時間帯の根拠: 最初の更新は 12:00(gps001b・wap001b・backup001)。パッケージ数の項目は 1時間ごとに読み、値が変わらない間は 12時間に1回だけ保存するため、障害は最長で約12時間続く(2026-12-26 の実機: 16台で 12:17〜20:24 に発生、解決は 12/27 0:17〜2:43)。OS の説明の項目は、カーネルの更新後の再起動(翌日 0:29〜5:59。raspberrypi-desktop は月末日 21:59)のあとに変わり、値が変わらない間は1日に1回だけ保存するため、最長で翌々日の 7:00 ごろまで続く(2026-12-31 の実機: raspberrypi-desktop で 22:09〜1/1 2:09)
+- 予定の日以外にパッケージ数や OS の説明が変わった場合(手作業の更新、raspberrypi-desktop の OS の自動更新など)は、今までどおり画面に出る
+- 2種類とも深刻度は「軽度の障害」より低く、メールはもともと送られない
+- 標準テンプレートは変更していない。定義は roles/zabbix_maintenance/defaults/main.yml(tags を指定)
 
 ## 4. 通知
 
@@ -252,6 +272,6 @@ gps001b の定期運用(OS 再起動と gpsd 停止)の時間帯に障害を抑�
 | 2026-12-27 01:57〜12-31 15:35 | raspberrypi-desktop の Rundeck job running: reboot/flag-reboot-sun-0158(情報)が残った | このジョブは raspberrypi-zabbix を 1:59 に再起動する。ジョブの成功の通知が Zabbix サーバーの停止中に送られ、届かなかった(ジョブは成功。実行番号 6051)。同日 10:34 にジョブの名称を日本語に変えたため、以後の通知では古い名称の障害が解決しない | 2026-12-31 に、humidai002 から同じ形の成功の値を Zabbix の API(history.push)で送り、解決。raspberrypi-zabbix を再起動するジョブでは、同じ名称の次の通知が届くまで表示が残るため、同日に、送れなかった通知を送り直すようにプラグインを変更した(06_rundeck.md の 11.3) |
 | 2026-12-29 10:32〜20:38 | raspberrypi-desktop の Load average is too high(13回) | 12/29 10:22〜20:38 のネットワーク断で nas001b(192.168.200.7)に届かず、`hard` でマウントしている /nfs/script を読もうとした処理が応答待ちで止まった(カーネルの記録「nfs: server 192.168.200.7 not responding」が 10:23:36 から)。負荷の平均は待ち状態の処理も数えるため、5分平均が 10:20 の 0.11 から 10:43 に 6.0 になり、20:37 まで 6.05 前後、20:38 から下がった。CPU 使用率はユーザー 0.4%・システム 0.2%・入出力待ち 0.05% 前後のまま。待っていた処理は特定していない。同じ時間帯に Zabbix server、dns001b、gps001b、ntp001 でも同じ検知(各ホストの記録は読んでいない) | 対応なし(設定は変更しない)。ネットワーク断の復旧と同時に解決 |
 | 2027-01-01 6:48〜9:12 | NFS ブートの7台(ntp002・ntp003・ntp004・web001b・web002b・dhcp001b・wap001b)と backup001 の Zabbix agent is not available(6:48〜6:53)、web001b・web002b・wap001b・dhcp001b の Unavailable by ICMP ping(6:49〜6:53)、dns001b・dns002b・proxy001b・gps001b の Load average is too high(6:57〜7:05)。Rundeck のジョブ3つ(6:59 の GPS定期処理、7:00 の proxy001b のバックアップ、8:00 のログアーカイブ)が実行中のまま止まった | nas001b の NFS サーバーが、自分自身の応答を待って止まった。6:00 の「バックアップ_毎月1日_06:00_nas001b」の backup_file.sh は、25行目で nas001b 自身にも 192.168.200.7:/backup を /backup に NFS でマウントする。235行目の取り外しが 6:00:18 に `umount.nfs4: /backup: device is busy` で失敗し、マウントが残った(スクリプトは常に exit 0 のため、ジョブは成功)。6:46 ごろ、rpc.mountd が /backup への statfs(nfs4_proc_statfs)で NFS サーバー(自分自身)の応答待ちになり、nfsd 16本のうち14本が rpc.mountd の応答待ち(cache_check_rcu)になって、どの接続元にも応答しなくなった(6:49:06 からカーネルの記録「nfs: server 192.168.200.7 not responding」)。ディスク(sda・sdb・sdc)・メモリ・NIC に異常の記録は無い。取り外しが busy になった原因は未確定。2026-12-01 の同じジョブ(実行番号 2157)では失敗していない。記録で分かる違いは、同じ 6:00 に backup001 で dhcp001b のバックアップ(実行番号 8597、6:00:00〜6:00:24)が動いていたこと。この時刻は 2026-12-27 に生成AIが決めたもので、nas001b の 6:00 と重なることを確かめていなかった。dhcp001b の NFS ブートへの移行は原因ではない | 9:09 に nas001b で `umount -c -f -l /backup` を実行。rpc.mountd と nfsd が応答を再開し、NFS ブートの7台は自力で起動して、9:12 までに全台の応答が戻った(電源の操作なし)。止まっていたジョブは、GPS定期処理(9:09:43)と proxy001b のバックアップ(9:10:00)が成功、ログアーカイブは 9:17:04 に終了(失敗の検知なし)。再発防止: nas001 では /backup のマウントと取り外しを行わないように backup_file.sh を変更した(06_rundeck.md の 13章)。dhcp001b のバックアップのジョブを 6:30 に移した(vars/rundeck_jobs.yml) |
-| 定期処理のたび | has been restarted、Service … is not active、UDP port 123 is not listening、Number of installed packages has been changed、Operating system description has changed、wap001b の Interface usb0: Link down | 定期パッケージ更新と定期再起動。障害は自動で解決する | 2026-12-02 に、定期再起動の時間帯をメンテナンス期間に登録した(3.2。生成AIの設計)。パッケージ更新のあとの2種類(Number of installed packages has been changed、Operating system description has changed)は抑止していない |
+| 定期処理のたび | has been restarted、Service … is not active、UDP port 123 is not listening、Number of installed packages has been changed、Operating system description has changed、wap001b の Interface usb0: Link down | 定期パッケージ更新と定期再起動。障害は自動で解決する | 2026-12-02 に、定期再起動の時間帯をメンテナンス期間に登録した(3.2。生成AIの設計)。パッケージ更新のあとの2種類(Number of installed packages has been changed、Operating system description has changed)は、2027-01-02 にメンテナンス期間 pkgupdate-sat-eom-1155 で抑止した(3.3) |
 
 - raspberrypi-desktop では、OS の自動更新(unattended-upgrade)が Java などを更新すると、needrestart が rundeckd を自動で再起動する(2026-11-20 6:53 の記録で確認)。その時刻に実行中のジョブがあった場合の動きは未確認
